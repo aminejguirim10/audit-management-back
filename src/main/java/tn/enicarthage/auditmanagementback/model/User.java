@@ -27,6 +27,8 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     private Role role;
+    @Enumerated(EnumType.STRING)
+    private Department department;
 
     @OneToMany(mappedBy = "receiver",cascade = CascadeType.ALL)
     private List<Notification> notifications;
