@@ -27,7 +27,7 @@ public class Idea {
     private CategoryIdea  category;
 
     @Enumerated(EnumType.STRING)
-    private AuditStatus status;
+    private IdeaStatus status;
 
     @Enumerated(EnumType.STRING)
     private Department department;

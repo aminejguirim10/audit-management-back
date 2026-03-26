@@ -36,8 +36,7 @@ public class Audit {
     @JoinColumn(name = "typeAudit_id")
     private TypeAudit type;
 
-    @OneToMany
-    @JoinColumn(name="audit")
+    @OneToMany(mappedBy="audit" )
     private List<CorrectiveAction> correctiveActions;
 
     @OneToMany(mappedBy="audit")
