@@ -1,14 +1,32 @@
 package tn.enicarthage.auditmanagementback.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
-@AllArgsConstructor
-@NoArgsConstructor
+@Getter
+@Setter
 public class ApiResponse<T> {
 
-    private String message;
     private T data;
+    private boolean success;
+    private String message;
+
+    public ApiResponse(T data) {
+        this.data = data;
+        this.success = true;
+        this.message = "OK";
+    }
+
+    public ApiResponse(T data, String message) {
+        this.data = data;
+        this.success = true;
+        this.message = message;
+    }
+
+    public ApiResponse(boolean success, String message) {
+        this.success = success;
+        this.message = message;
+    }
 }
+
+

@@ -1,12 +1,19 @@
 package tn.enicarthage.auditmanagementback.service;
 
-import org.springframework.stereotype.Service;
-import tn.enicarthage.auditmanagementback.repository.TypeAuditRepository;
+import tn.enicarthage.auditmanagementback.dto.TypeAudit.AddTypeAuditDto;
+import tn.enicarthage.auditmanagementback.dto.TypeAudit.UpdateTypeAuditDto;
 
-@Service
-public class TypeAuditService {
-    public final TypeAuditRepository typeAuditRepository;
-    public TypeAuditService(TypeAuditRepository typeAuditRepository) {
-        this.typeAuditRepository = typeAuditRepository;
-    }
+import java.util.List;
+
+public interface TypeAuditService {
+
+    Object add(AddTypeAuditDto dto);
+
+    List<?> findAll();
+
+    Object findById(Long id);
+
+    Object update(Long id, UpdateTypeAuditDto dto);
+
+    void delete(Long id);
 }
