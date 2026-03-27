@@ -5,16 +5,16 @@ import jakarta.validation.constraints.Pattern;
 
 public record AddTypeAuditDto(
 
-        @NotBlank(message = "Name is required!")
+        @NotBlank(message = "Le nom est obligatoire !")
         String name,
 
-        @NotBlank(message = "Description is required!")
+        @NotBlank(message = "La description est obligatoire !")
         String description,
 
-        @NotBlank(message = "Color is required!")
+        @NotBlank(message = "La couleur est obligatoire !")
         @Pattern(
                 regexp = "^#[0-9A-Fa-f]{6}$",
-                message = "Color must be a valid hex code of 7 characters (ex: #FF5733)"
+                message = "La couleur doit être un code hexadécimal valide de 7 caractères (ex: #FF5733)"
         )
         String color
 
