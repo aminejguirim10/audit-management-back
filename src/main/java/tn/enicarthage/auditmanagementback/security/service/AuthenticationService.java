@@ -9,7 +9,11 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.enicarthage.auditmanagementback.model.Admin;
+import tn.enicarthage.auditmanagementback.model.Audite;
+import tn.enicarthage.auditmanagementback.model.Auditeur;
 import tn.enicarthage.auditmanagementback.model.Department;
+import tn.enicarthage.auditmanagementback.model.Etudiant;
 import tn.enicarthage.auditmanagementback.model.Role;
 import tn.enicarthage.auditmanagementback.model.User;
 import tn.enicarthage.auditmanagementback.repository.UserRepository;
@@ -57,15 +61,9 @@ public class AuthenticationService {
             throw new IllegalArgumentException("Email already registered: " + request.getEmail());
         }
 
-        // Build and save new user
-        User user = User.builder()
-                .name(request.getName())
-                .email(request.getEmail())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .role(role)
-                .phoneNumber(request.getPhoneNumber())
-                .department(Department.valueOf(request.getDepartment()))
-                .build();
+        // Build the correct entity type based on role so JOINED inheritance
+        // creates both users and the matching child table row with same id.
+        User user = buildUserByRole(request, role);
 
         userRepository.save(user);
 
@@ -147,5 +145,45 @@ public class AuthenticationService {
                 .email(user.getEmail())
                 .role(user.getRole().name())
                 .build();
+    }
+
+    private User buildUserByRole(RegisterRequest request, Role role) {
+        Department department = Department.valueOf(request.getDepartment());
+        String encodedPassword = passwordEncoder.encode(request.getPassword());
+
+        return switch (role) {
+            case ADMIN -> Admin.builder()
+                    .name(request.getName())
+                    .email(request.getEmail())
+                    .password(encodedPassword)
+                    .role(Role.ADMIN)
+                    .phoneNumber(request.getPhoneNumber())
+                    .department(department)
+                    .build();
+            case AUDITEUR -> Auditeur.builder()
+                    .name(request.getName())
+                    .email(request.getEmail())
+                    .password(encodedPassword)
+                    .role(Role.AUDITEUR)
+                    .phoneNumber(request.getPhoneNumber())
+                    .department(department)
+                    .build();
+            case AUDITE -> Audite.builder()
+                    .name(request.getName())
+                    .email(request.getEmail())
+                    .password(encodedPassword)
+                    .role(Role.AUDITE)
+                    .phoneNumber(request.getPhoneNumber())
+                    .department(department)
+                    .build();
+            case ETUDIANT -> Etudiant.builder()
+                    .name(request.getName())
+                    .email(request.getEmail())
+                    .password(encodedPassword)
+                    .role(Role.ETUDIANT)
+                    .phoneNumber(request.getPhoneNumber())
+                    .department(department)
+                    .build();
+        };
     }
 }
