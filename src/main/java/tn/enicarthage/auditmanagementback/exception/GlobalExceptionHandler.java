@@ -1,9 +1,11 @@
 package tn.enicarthage.auditmanagementback.exception;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -22,5 +24,20 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.badRequest().body(errors);
+    }
+    @ExceptionHandler(CommentNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleCommentNotFound(CommentNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(IdeaNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleIdeaNotFound(IdeaNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(StudentNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleStudentNotFound(StudentNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
     }
 }
