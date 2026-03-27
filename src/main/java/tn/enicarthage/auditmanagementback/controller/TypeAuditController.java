@@ -17,28 +17,48 @@ public class TypeAuditController {
 
     @PostMapping
     public ApiResponse<?> add(@RequestBody @Valid AddTypeAuditDto dto) {
-        return new ApiResponse<>(typeAuditService.add(dto));
+        ApiResponse<Object> response = new ApiResponse<>();
+        response.setData(typeAuditService.add(dto));
+        response.setSuccess(true);
+        response.setMessage("TypeAudit created successfully");
+        return response;
     }
 
     @GetMapping
     public ApiResponse<?> findAll() {
-        return new ApiResponse<>(typeAuditService.findAll());
+        ApiResponse<Object> response = new ApiResponse<>();
+        response.setData(typeAuditService.findAll());
+        response.setSuccess(true);
+        response.setMessage("Success");
+        return response;
     }
 
     @GetMapping("/{id}")
     public ApiResponse<?> findById(@PathVariable Long id) {
-        return new ApiResponse<>(typeAuditService.findById(id));
+        ApiResponse<Object> response = new ApiResponse<>();
+        response.setData(typeAuditService.findById(id));
+        response.setSuccess(true);
+        response.setMessage("Success");
+        return response;
     }
 
     @PutMapping("/{id}")
     public ApiResponse<?> update(@PathVariable Long id,
                                  @RequestBody UpdateTypeAuditDto dto) {
-        return new ApiResponse<>(typeAuditService.update(id, dto));
+        ApiResponse<Object> response = new ApiResponse<>();
+        response.setData(typeAuditService.update(id, dto));
+        response.setSuccess(true);
+        response.setMessage("TypeAudit updated successfully");
+        return response;
     }
 
     @DeleteMapping("/{id}")
     public ApiResponse<?> delete(@PathVariable Long id) {
+        ApiResponse<Object> response = new ApiResponse<>();
         typeAuditService.delete(id);
-        return new ApiResponse<>("Deleted successfully");
+        response.setData(null);
+        response.setSuccess(true);
+        response.setMessage("TypeAudit deleted successfully");
+        return response;
     }
 }

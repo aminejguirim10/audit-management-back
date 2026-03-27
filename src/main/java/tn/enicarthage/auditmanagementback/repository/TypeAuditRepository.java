@@ -5,5 +5,6 @@ import tn.enicarthage.auditmanagementback.model.TypeAudit;
 
 
 public interface TypeAuditRepository extends JpaRepository<TypeAudit, Long> {
+    boolean existsByName(String name);
 }
 
