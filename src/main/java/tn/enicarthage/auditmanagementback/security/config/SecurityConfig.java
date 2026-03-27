@@ -50,7 +50,7 @@ public class SecurityConfig {
 
                 // Configure CORS
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-
+            /*  //uncomment this after to make the right routes in authorization
                 // Configure authorization rules
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints - no authentication required
@@ -66,7 +66,7 @@ public class SecurityConfig {
                         // All other requests require authentication
                         .anyRequest().authenticated()
                 )
-
+                */
                 // Configure stateless session management (no session cookies)
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)

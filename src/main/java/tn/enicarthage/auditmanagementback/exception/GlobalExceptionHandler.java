@@ -41,13 +41,4 @@ public class GlobalExceptionHandler {
         response.setData(null);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
-
-    // General Exception
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<String>> handleGeneral(Exception ex) {
-        ApiResponse<String> response = new ApiResponse<>();
-        response.setMessage("Internal server error");
-        response.setData(null);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
-    }
 }
