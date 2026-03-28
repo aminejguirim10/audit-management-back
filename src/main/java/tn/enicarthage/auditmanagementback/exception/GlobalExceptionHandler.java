@@ -37,7 +37,6 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>(ex.getMessage(), null));
     }
-}
     // Not Found
     @ExceptionHandler(TypeAuditNotFoundException.class)
     public ResponseEntity<ApiResponse<String>> handleNotFound(
