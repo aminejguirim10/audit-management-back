@@ -22,6 +22,22 @@ public class GlobalExceptionHandler {
         );
         return ResponseEntity.badRequest().body(errors);
     }
+    @ExceptionHandler(CommentNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleCommentNotFound(CommentNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(IdeaNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleIdeaNotFound(IdeaNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(StudentNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleStudentNotFound(StudentNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+}
     // Not Found
     @ExceptionHandler(TypeAuditNotFoundException.class)
     public ResponseEntity<ApiResponse<String>> handleNotFound(
