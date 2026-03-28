@@ -16,13 +16,10 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationErrors(
             MethodArgumentNotValidException ex) {
-
         Map<String, String> errors = new HashMap<>();
-
         ex.getBindingResult().getFieldErrors().forEach(error ->
                 errors.put(error.getField(), error.getDefaultMessage())
         );
-
         return ResponseEntity.badRequest().body(errors);
     }
     @ExceptionHandler(CommentNotFoundException.class)
@@ -39,5 +36,25 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleStudentNotFound(StudentNotFoundException ex){
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+}
+    // Not Found
+    @ExceptionHandler(TypeAuditNotFoundException.class)
+    public ResponseEntity<ApiResponse<String>> handleNotFound(
+            TypeAuditNotFoundException ex) {
+        ApiResponse<String> response = new ApiResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    // Already Exists
+    @ExceptionHandler(TypeAuditAlreadyExistsException.class)
+    public ResponseEntity<ApiResponse<String>> handleAlreadyExists(
+            TypeAuditAlreadyExistsException ex) {
+        ApiResponse<String> response = new ApiResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
 }
