@@ -149,6 +149,81 @@ public class SecurityExceptionHandler {
                 .body(new ApiResponse<>("Bad request", errorDetails));
     }
 
+    @ExceptionHandler(PasswordResetUserNotFoundException.class)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handlePasswordResetUserNotFoundException(
+            PasswordResetUserNotFoundException ex
+    ) {
+        Map<String, Object> errorDetails = buildErrorDetails(
+                "PASSWORD_RESET_USER_NOT_FOUND",
+                ex.getMessage(),
+                HttpStatus.NOT_FOUND.value()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>("Password reset failed", errorDetails));
+    }
+
+    @ExceptionHandler(InvalidPasswordResetTokenException.class)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handleInvalidPasswordResetTokenException(
+            InvalidPasswordResetTokenException ex
+    ) {
+        Map<String, Object> errorDetails = buildErrorDetails(
+                "INVALID_PASSWORD_RESET_TOKEN",
+                ex.getMessage(),
+                HttpStatus.BAD_REQUEST.value()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(new ApiResponse<>("Password reset failed", errorDetails));
+    }
+
+    @ExceptionHandler(PasswordResetTokenExpiredException.class)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handlePasswordResetTokenExpiredException(
+            PasswordResetTokenExpiredException ex
+    ) {
+        Map<String, Object> errorDetails = buildErrorDetails(
+                "PASSWORD_RESET_TOKEN_EXPIRED",
+                ex.getMessage(),
+                HttpStatus.GONE.value()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.GONE)
+                .body(new ApiResponse<>("Password reset failed", errorDetails));
+    }
+
+    @ExceptionHandler(PasswordResetPasswordMismatchException.class)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handlePasswordResetPasswordMismatchException(
+            PasswordResetPasswordMismatchException ex
+    ) {
+        Map<String, Object> errorDetails = buildErrorDetails(
+                "PASSWORD_MISMATCH",
+                ex.getMessage(),
+                HttpStatus.BAD_REQUEST.value()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(new ApiResponse<>("Password reset failed", errorDetails));
+    }
+
+    @ExceptionHandler(PasswordResetEmailSendException.class)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> handlePasswordResetEmailSendException(
+            PasswordResetEmailSendException ex
+    ) {
+        Map<String, Object> errorDetails = buildErrorDetails(
+                "PASSWORD_RESET_EMAIL_SEND_FAILED",
+                ex.getMessage(),
+                HttpStatus.INTERNAL_SERVER_ERROR.value()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ApiResponse<>("Password reset failed", errorDetails));
+    }
+
     /*
      * Build standardized error details map.
      */
