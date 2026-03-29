@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.*;
 import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 import tn.enicarthage.auditmanagementback.security.dto.AuthenticationRequest;
 import tn.enicarthage.auditmanagementback.security.dto.AuthenticationResponse;
+import tn.enicarthage.auditmanagementback.security.dto.ForgotPasswordRequest;
 import tn.enicarthage.auditmanagementback.security.dto.RegisterRequest;
+import tn.enicarthage.auditmanagementback.security.dto.ResetPasswordRequest;
 import tn.enicarthage.auditmanagementback.security.service.AuthenticationService;
 
 /*
@@ -70,6 +72,22 @@ public class AuthenticationController {
     ) {
         AuthenticationResponse response = authenticationService.refreshToken(refreshToken);
         return ResponseEntity.ok(new ApiResponse<>("Token refreshed successfully", response));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Object>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request
+    ) {
+        authenticationService.forgotPassword(request);
+        return ResponseEntity.ok(new ApiResponse<>("Password reset link sent successfully", null));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Object>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request
+    ) {
+        authenticationService.resetPassword(request);
+        return ResponseEntity.ok(new ApiResponse<>("Password reset successfully", null));
     }
 }
 

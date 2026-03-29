@@ -17,6 +17,8 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
+    private static final String RESET_TOKEN_TYPE = "PASSWORD_RESET";
+
     @Value("${application.security.jwt.secret-key}")
     private String secretKey;
 
@@ -25,6 +27,9 @@ public class JwtService {
 
     @Value("${application.security.jwt.refresh-token.expiration}")
     private long refreshExpiration;
+
+    @Value("${application.security.password-reset.token-expiration-minutes:15}")
+    private long passwordResetTokenExpirationMinutes;
 
     /*
      * Extract username (email) from JWT token.
@@ -62,6 +67,12 @@ public class JwtService {
         return buildToken(new HashMap<>(), userDetails, refreshExpiration);
     }
 
+    public String generatePasswordResetToken(UserDetails userDetails) {
+        Map<String, Object> extraClaims = new HashMap<>();
+        extraClaims.put("token_type", RESET_TOKEN_TYPE);
+        return buildToken(extraClaims, userDetails, passwordResetTokenExpirationMinutes * 60_000);
+    }
+
     /*
      * Get the JWT token expiration time in milliseconds.
      */
@@ -92,6 +103,14 @@ public class JwtService {
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
         return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);
+    }
+
+    public boolean isPasswordResetTokenValid(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        final String tokenType = extractClaim(token, claims -> claims.get("token_type", String.class));
+        return username.equals(userDetails.getUsername())
+                && RESET_TOKEN_TYPE.equals(tokenType)
+                && !isTokenExpired(token);
     }
 
     /*
