@@ -37,6 +37,31 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>(ex.getMessage(), null));
     }
+    @ExceptionHandler(AuditeNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuditeNotFound(AuditeNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(AuditeurNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuditeurNotFound(AuditeurNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(AuditNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuditNotFound(AuditNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(QuestionNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleQuestionNotFound(QuestionNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(OptionNotNullException.class)
+    public ResponseEntity<ApiResponse<Object>> handleOptionNotNull(OptionNotNullException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
     // Not Found
     @ExceptionHandler(TypeAuditNotFoundException.class)
     public ResponseEntity<ApiResponse<String>> handleNotFound(
