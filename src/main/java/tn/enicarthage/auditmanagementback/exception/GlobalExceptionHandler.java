@@ -37,21 +37,39 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>(ex.getMessage(), null));
     }
-}
-    // Not Found
+    // Type d'audit introuvable
     @ExceptionHandler(TypeAuditNotFoundException.class)
-    public ResponseEntity<ApiResponse<String>> handleNotFound(
-            TypeAuditNotFoundException ex) {
+    public ResponseEntity<ApiResponse<String>> handleNotFound(TypeAuditNotFoundException ex) {
         ApiResponse<String> response = new ApiResponse<>();
         response.setMessage(ex.getMessage());
         response.setData(null);
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
-    // Already Exists
+    // Type d'audit déjà existant
     @ExceptionHandler(TypeAuditAlreadyExistsException.class)
     public ResponseEntity<ApiResponse<String>> handleAlreadyExists(
             TypeAuditAlreadyExistsException ex) {
+        ApiResponse<String> response = new ApiResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
+
+    // Utilisateur introuvable
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ApiResponse<String>> handleUserNotFound(
+            UserNotFoundException ex) {
+        ApiResponse<String> response = new ApiResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+
+    // Utilisateur déjà existant
+    @ExceptionHandler(UserAlreadyExistsException.class)
+    public ResponseEntity<ApiResponse<String>> handleUserAlreadyExists(
+            UserAlreadyExistsException ex) {
         ApiResponse<String> response = new ApiResponse<>();
         response.setMessage(ex.getMessage());
         response.setData(null);
