@@ -28,7 +28,7 @@ public class Question {
     @JoinColumn(name="audit_id")
     private Audit audit;
 
-    @OneToMany(mappedBy = "question")
+    @OneToMany(mappedBy = "question",cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Option> options;
 
     @OneToOne(mappedBy = "question",cascade = CascadeType.ALL)
