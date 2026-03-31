@@ -168,9 +168,7 @@ public class AuditService {
                 .toList();
     }
     public void deleteAudit(Long auditId) {
-       //REMARQUE :
-        //@OneToMany(mappedBy = "audit", cascade = CascadeType.ALL, orphanRemoval = true)
-        //private List<Question> questions;
+
         Audit audit = auditRepository.findById(auditId)
                 .orElseThrow(() -> new RuntimeException("Audit n'existe pas'"));
 
