@@ -66,13 +66,4 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
-    // Utilisateur déjà existant
-    @ExceptionHandler(UserAlreadyExistsException.class)
-    public ResponseEntity<ApiResponse<String>> handleUserAlreadyExists(
-            UserAlreadyExistsException ex) {
-        ApiResponse<String> response = new ApiResponse<>();
-        response.setMessage(ex.getMessage());
-        response.setData(null);
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
-    }
 }

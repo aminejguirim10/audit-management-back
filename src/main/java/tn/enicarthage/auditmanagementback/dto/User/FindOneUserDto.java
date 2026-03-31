@@ -5,7 +5,7 @@ import tn.enicarthage.auditmanagementback.model.Role;
 
 public record FindOneUserDto(
         Long id,
-        String nom,
+        String name,
         String email,
         String numeroDeTelephone,
         Role role,

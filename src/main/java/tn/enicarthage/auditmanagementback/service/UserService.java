@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 import tn.enicarthage.auditmanagementback.dto.User.FindOneUserDto;
 import tn.enicarthage.auditmanagementback.dto.User.UpdateUserDto;
 import tn.enicarthage.auditmanagementback.dto.User.UserStatistiquesDto;
-import tn.enicarthage.auditmanagementback.exception.UserAlreadyExistsException;
 import tn.enicarthage.auditmanagementback.exception.UserNotFoundException;
 import tn.enicarthage.auditmanagementback.model.Department;
 import tn.enicarthage.auditmanagementback.model.Role;
@@ -61,24 +60,16 @@ public class UserService {
     }
 
     // MISE À JOUR
+    // MISE À JOUR
     public FindOneUserDto update(Long id, UpdateUserDto dto) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
 
-        if (dto.email() != null && !dto.email().equals(user.getEmail())) {
-            if (userRepository.existsByEmail(dto.email())) {
-                throw new UserAlreadyExistsException(dto.email());
-            }
-            user.setEmail(dto.email());
-        }
-
-        if (dto.nom() != null) user.setName(dto.nom());
-        if (dto.numeroDeTelephone() != null) user.setPhoneNumber(dto.numeroDeTelephone());
-        if (dto.departement() != null) user.setDepartment(dto.departement());
+        if (dto.name() != null) user.setName(dto.name());
+        if (dto.phoneNumber() != null) user.setPhoneNumber(dto.phoneNumber());
 
         return toDto(userRepository.save(user));
     }
-
     // SUPPRESSION
     public void delete(Long id) {
         if (!userRepository.existsById(id)) {
