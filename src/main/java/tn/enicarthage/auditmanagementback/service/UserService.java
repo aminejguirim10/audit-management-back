@@ -20,36 +20,21 @@ public class UserService {
 
     private final UserRepository userRepository;
 
-    // LISTE DE TOUS LES UTILISATEURS
-    public List<FindOneUserDto> findAll() {
-        return userRepository.findAll()
-                .stream()
-                .map(this::toDto)
-                .toList();
-    }
-
-    // FILTRER PAR RÔLE
-    public List<FindOneUserDto> findByRole(Role role) {
-        return userRepository.findByRole(role)
-                .stream()
-                .map(this::toDto)
-                .toList();
-    }
-
-    // FILTRER PAR DÉPARTEMENT
-    public List<FindOneUserDto> findByDepartement(Department department) {
-        return userRepository.findByDepartment(department)
-                .stream()
-                .map(this::toDto)
-                .toList();
-    }
-
-    // FILTRER PAR RÔLE ET DÉPARTEMENT
-    public List<FindOneUserDto> findByRoleAndDepartement(Role role, Department department) {
-        return userRepository.findByRoleAndDepartment(role, department)
-                .stream()
-                .map(this::toDto)
-                .toList();
+    // LISTE AVEC FILTRES OPTIONNELS
+    public List<FindOneUserDto> findAll(Role role, Department department) {
+        if (role != null && department != null) {
+            return userRepository.findByRoleAndDepartment(role, department)
+                    .stream().map(this::toDto).toList();
+        } else if (role != null) {
+            return userRepository.findByRole(role)
+                    .stream().map(this::toDto).toList();
+        } else if (department != null) {
+            return userRepository.findByDepartment(department)
+                    .stream().map(this::toDto).toList();
+        } else {
+            return userRepository.findAll()
+                    .stream().map(this::toDto).toList();
+        }
     }
 
     // RECHERCHE PAR ID
@@ -60,16 +45,14 @@ public class UserService {
     }
 
     // MISE À JOUR
-    // MISE À JOUR
     public FindOneUserDto update(Long id, UpdateUserDto dto) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-
         if (dto.name() != null) user.setName(dto.name());
         if (dto.phoneNumber() != null) user.setPhoneNumber(dto.phoneNumber());
-
         return toDto(userRepository.save(user));
     }
+
     // SUPPRESSION
     public void delete(Long id) {
         if (!userRepository.existsById(id)) {

@@ -20,51 +20,14 @@ public class UserController {
 
     private final UserService userService;
 
-    // GET /utilisateurs
+    // GET /utilisateurs?role=AUDITEUR&departement=INFORMATIQUE
     @GetMapping
-    public ApiResponse<List<FindOneUserDto>> findAll() {
+    public ApiResponse<List<FindOneUserDto>> findAll(
+            @RequestParam(required = false) Role role,
+            @RequestParam(required = false) Department departement) {
         ApiResponse<List<FindOneUserDto>> response = new ApiResponse<>();
-        response.setData(userService.findAll());
+        response.setData(userService.findAll(role, departement));
         response.setMessage("Liste des utilisateurs récupérée avec succès");
-        return response;
-    }
-
-    // GET /utilisateurs/role?role=AUDITEUR
-    @GetMapping("/role")
-    public ApiResponse<List<FindOneUserDto>> findByRole(@RequestParam Role role) {
-        ApiResponse<List<FindOneUserDto>> response = new ApiResponse<>();
-        response.setData(userService.findByRole(role));
-        response.setMessage("Liste filtrée par rôle récupérée avec succès");
-        return response;
-    }
-
-    // GET /utilisateurs/departement?departement=INFORMATIQUE
-    @GetMapping("/departement")
-    public ApiResponse<List<FindOneUserDto>> findByDepartement(
-            @RequestParam Department departement) {
-        ApiResponse<List<FindOneUserDto>> response = new ApiResponse<>();
-        response.setData(userService.findByDepartement(departement));
-        response.setMessage("Liste filtrée par département récupérée avec succès");
-        return response;
-    }
-
-    // GET /utilisateurs/filtre?role=AUDITEUR&departement=INFORMATIQUE
-    @GetMapping("/filtre")
-    public ApiResponse<List<FindOneUserDto>> findByRoleAndDepartement(
-            @RequestParam Role role,
-            @RequestParam Department departement) {
-        ApiResponse<List<FindOneUserDto>> response = new ApiResponse<>();
-        response.setData(userService.findByRoleAndDepartement(role, departement));
-        response.setMessage("Liste filtrée récupérée avec succès");
-        return response;
-    }
-
-    // GET /utilisateurs/{id}
-    @GetMapping("/{id}")
-    public ApiResponse<FindOneUserDto> findById(@PathVariable Long id) {
-        ApiResponse<FindOneUserDto> response = new ApiResponse<>();
-        response.setData(userService.findById(id));
-        response.setMessage("Utilisateur récupéré avec succès");
         return response;
     }
 
@@ -74,6 +37,15 @@ public class UserController {
         ApiResponse<UserStatistiquesDto> response = new ApiResponse<>();
         response.setData(userService.getStatistiques());
         response.setMessage("Statistiques récupérées avec succès");
+        return response;
+    }
+
+    // GET /utilisateurs/{id}
+    @GetMapping("/{id}")
+    public ApiResponse<FindOneUserDto> findById(@PathVariable Long id) {
+        ApiResponse<FindOneUserDto> response = new ApiResponse<>();
+        response.setData(userService.findById(id));
+        response.setMessage("Utilisateur récupéré avec succès");
         return response;
     }
 

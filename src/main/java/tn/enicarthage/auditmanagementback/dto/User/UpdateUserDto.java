@@ -9,8 +9,18 @@ public record UpdateUserDto(
         String name,
 
         @Pattern(
-                regexp = "^[+]?[0-9]{8,15}$",
+                regexp = "^[0-9]{8}$",
                 message = "Le numéro de téléphone n'est pas valide !"
         )
         String phoneNumber
-) {}
+
+        // Validation : objet vide non accepté
+) {
+    public UpdateUserDto {
+        if (name == null && phoneNumber == null) {
+            throw new IllegalArgumentException(
+                    "Au moins un champ doit être renseigné !"
+            );
+        }
+    }
+}
