@@ -1,6 +1,7 @@
 package tn.enicarthage.auditmanagementback.dto.Audit;
 
 import tn.enicarthage.auditmanagementback.dto.Question.FindOneQuestionDto;
+import tn.enicarthage.auditmanagementback.model.AuditResult;
 import tn.enicarthage.auditmanagementback.model.AuditStatus;
 import tn.enicarthage.auditmanagementback.model.Department;
 import tn.enicarthage.auditmanagementback.model.TypeAudit;
@@ -13,5 +14,7 @@ public record AuditDetailsDto(String title,
                               AuditStatus status,
                               String auditeName,
                               String auditeurName,
+                              int scoreTotal,
+                              AuditResult auditResult,
                               List<FindOneQuestionDto> questions) {
 }

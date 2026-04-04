@@ -22,8 +22,6 @@ public record AddAuditDto(
          LocalDate dateFin,
          @NotNull(message = "Type d'audit id est requis!")
          Long typeAuditId,
-         @NotNull(message ="Audité est requis!")
-         Long auditeId,
          @NotNull(message ="Auditeur est requis!")
          Long auditeurId,
          @NotEmpty(message = "Un audit doit contenir au moins une question !")

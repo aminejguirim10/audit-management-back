@@ -1,0 +1,111 @@
+package tn.enicarthage.auditmanagementback.service;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.enicarthage.auditmanagementback.dto.Reponse.AddReponseDto;
+import tn.enicarthage.auditmanagementback.dto.Reponse.UpdateReponseDto;
+import tn.enicarthage.auditmanagementback.exception.AuditeNotFoundException;
+import tn.enicarthage.auditmanagementback.exception.QuestionNotFoundException;
+import tn.enicarthage.auditmanagementback.model.*;
+import tn.enicarthage.auditmanagementback.repository.*;
+
+import java.util.List;
+
+@Service
+@Transactional
+public class ReponseService {
+    private final ReponseRepository reponseRepository;
+    private final QuestionRepository questionRepository;
+    private final OptionRepository optionRepository;
+    private final AuditeRepository auditeRepository;
+    private final AuditRepository auditRepository;
+    public ReponseService(ReponseRepository reponseRepository,
+                          QuestionRepository questionRepository,
+                          OptionRepository optionRepository,
+                          AuditeRepository auditeRepository, AuditRepository auditRepository) {
+        this.reponseRepository = reponseRepository;
+        this.questionRepository = questionRepository;
+        this.optionRepository = optionRepository;
+        this.auditeRepository = auditeRepository;
+        this.auditRepository = auditRepository;
+    }
+
+    public void addReponse(AddReponseDto dto) {
+
+        Question question = questionRepository.findById(dto.questionId())
+                .orElseThrow(() -> new QuestionNotFoundException("Question n'existe pas"));
+
+        Option option = optionRepository.findById(dto.optionId())
+                .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
+
+        Audite audite = auditeRepository.findById(dto.auditeId())
+                .orElseThrow(() -> new AuditeNotFoundException("Audite n'existe pas"));
+
+        if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
+            throw new RuntimeException("L'audit est terminé !");
+        }
+
+        if (!option.getQuestion().getId().equals(question.getId())) {
+            throw new RuntimeException("Option ne correspond pas à la question");
+        }
+
+        int totalOptions = question.getOptions().size();
+        int threshold = (int) Math.ceil(totalOptions / 2.0);
+
+        int score = option.getSortOrder() >= threshold ? 1 : 0;
+
+        Reponse reponse = Reponse.builder()
+                .question(question)
+                .optionChoisie(option)
+                .audite(audite)
+                .score(score)
+                .build();
+
+        reponseRepository.save(reponse);
+        calculateAuditScore(question.getAudit());
+    }
+    public void calculateAuditScore(Audit audit) {
+
+        List<Reponse> responses = reponseRepository
+                .findByQuestion_Audit_Id(audit.getId());
+
+        int totalScore = responses.stream()
+                .mapToInt(Reponse::getScore)
+                .sum();
+
+        audit.setScoreTotal(totalScore);
+        if (totalScore >= responses.size() / 2.0) {
+            audit.setResult(AuditResult.VALIDE);
+        } else {
+            audit.setResult(AuditResult.NON_VALIDE);
+        }
+
+        auditRepository.save(audit);
+    }
+    public void updateReponse(UpdateReponseDto dto) {
+
+        Reponse reponse = reponseRepository.findById(dto.reponseId())
+                .orElseThrow(() -> new RuntimeException("Reponse n'existe pas"));
+
+        Option option = optionRepository.findById(dto.optionId())
+                .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
+
+        Question question = reponse.getQuestion();
+
+        if (!option.getQuestion().getId().equals(question.getId())) {
+            throw new RuntimeException("Option ne correspond pas à la question");
+        }
+
+        int totalOptions = question.getOptions().size();
+        int threshold = (int) Math.ceil(totalOptions / 2.0);
+
+        int score = option.getSortOrder() >= threshold ? 1 : 0;
+
+        reponse.setOptionChoisie(option);
+        reponse.setScore(score);
+
+        reponseRepository.save(reponse);
+
+        calculateAuditScore(question.getAudit());
+    }
+}

@@ -7,5 +7,7 @@ import java.util.List;
 
 public record FindOneQuestionDto(Long id,
                                  String title,
-                                 List<FindOneOptionDto> options) {
+                                 List<FindOneOptionDto> options,
+                                 Long selectedOptionId,
+                                 int score) {
 }
