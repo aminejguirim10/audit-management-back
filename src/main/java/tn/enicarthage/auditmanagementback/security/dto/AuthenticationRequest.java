@@ -15,11 +15,11 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 public class AuthenticationRequest {
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Please provide a valid email address")
+    @NotBlank(message = "Le champ email est obligatoire")
+    @Email(message = "Veuillez fournir une adresse email valide")
     private String email;
 
-    @NotBlank(message = "Password is required")
+    @NotBlank(message = "Le champ mot de passe est obligatoire")
     private String password;
 }
 

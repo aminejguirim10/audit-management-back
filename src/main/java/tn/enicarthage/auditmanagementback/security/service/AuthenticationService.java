@@ -74,7 +74,7 @@ public class AuthenticationService {
     private AuthenticationResponse registerWithRole(RegisterRequest request, Role role) {
         // Check if email already exists
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email already registered: " + request.getEmail());
+            throw new IllegalArgumentException("Email déjà enregistré : " + request.getEmail());
         }
 
         // Build the correct entity type based on role so JOINED inheritance
@@ -104,12 +104,12 @@ public class AuthenticationService {
                     )
             );
         } catch (AuthenticationException e) {
-            throw new BadCredentialsException("Invalid email or password");
+            throw new BadCredentialsException("Email ou mot de passe invalide");
         }
 
         // Fetch user from database
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new BadCredentialsException("User not found"));
+                .orElseThrow(() -> new BadCredentialsException("Utilisateur non trouvé"));
 
         // Generate tokens
         String accessToken = jwtService.generateToken(user);
@@ -127,16 +127,16 @@ public class AuthenticationService {
         String userEmail = jwtService.extractUsername(refreshToken);
 
         if (userEmail == null) {
-            throw new BadCredentialsException("Invalid refresh token");
+            throw new BadCredentialsException("Token de rafraîchissement invalide");
         }
 
         // Fetch user
         User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new BadCredentialsException("User not found"));
+                .orElseThrow(() -> new BadCredentialsException("Utilisateur non trouvé"));
 
         // Validate refresh token
         if (!jwtService.isTokenValid(refreshToken, user)) {
-            throw new BadCredentialsException("Invalid or expired refresh token");
+            throw new BadCredentialsException("Token de rafraîchissement invalide ou expiré");
         }
 
         // Generate new access token
@@ -150,7 +150,7 @@ public class AuthenticationService {
         String email = request.getEmail() == null ? null : request.getEmail().trim();
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new PasswordResetUserNotFoundException("No user found with email: " + email));
+                .orElseThrow(() -> new PasswordResetUserNotFoundException("Aucun utilisateur trouvé avec l'email : " + email));
 
         String tokenValue = jwtService.generatePasswordResetToken(user);
 
@@ -161,7 +161,7 @@ public class AuthenticationService {
     @Transactional
     public void resetPassword(ResetPasswordRequest request) {
         if (!Objects.equals(request.getNewPassword(), request.getConfirmPassword())) {
-            throw new PasswordResetPasswordMismatchException("New password and confirm password do not match");
+            throw new PasswordResetPasswordMismatchException("Le nouveau mot de passe et la confirmation ne correspondent pas");
         }
 
         User user = validatePasswordResetTokenAndGetUser(request.getToken());
@@ -191,31 +191,31 @@ public class AuthenticationService {
         String tokenValue = token == null ? null : token.trim();
 
         if (tokenValue == null || tokenValue.isBlank()) {
-            throw new InvalidPasswordResetTokenException("Invalid password reset token");
+            throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
         }
 
         final String email;
         try {
             email = jwtService.extractUsername(tokenValue);
         } catch (ExpiredJwtException ex) {
-            throw new PasswordResetTokenExpiredException("Password reset token has expired");
+            throw new PasswordResetTokenExpiredException("Le token de réinitialisation de mot de passe a expiré");
         } catch (Exception ex) {
-            throw new InvalidPasswordResetTokenException("Invalid password reset token");
+            throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
         }
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new PasswordResetUserNotFoundException("No user found with email: " + email));
+                .orElseThrow(() -> new PasswordResetUserNotFoundException("Aucun utilisateur trouvé avec l'email : " + email));
 
         try {
             if (!jwtService.isPasswordResetTokenValid(tokenValue, user)) {
-                throw new InvalidPasswordResetTokenException("Invalid password reset token");
+                throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
             }
         } catch (ExpiredJwtException ex) {
-            throw new PasswordResetTokenExpiredException("Password reset token has expired");
+            throw new PasswordResetTokenExpiredException("Le token de réinitialisation de mot de passe a expiré");
         } catch (InvalidPasswordResetTokenException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new InvalidPasswordResetTokenException("Invalid password reset token");
+            throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
         }
 
         return user;

@@ -24,25 +24,25 @@ public class PasswordResetEmailService {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromEmail);
         message.setTo(recipientEmail);
-        message.setSubject("Password Reset Request");
+        message.setSubject("Demande de réinitialisation de mot de passe");
         message.setText(buildEmailBody(recipientName, resetLink));
 
         try {
             mailSender.send(message);
         } catch (MailException ex) {
-            throw new PasswordResetEmailSendException("Failed to send password reset email", ex);
+            throw new PasswordResetEmailSendException("Échec de l'envoi de l'email de réinitialisation", ex);
         }
     }
 
     private String buildEmailBody(String recipientName, String resetLink) {
-        String safeName = (recipientName == null || recipientName.isBlank()) ? "User" : recipientName;
-        return "Hello " + safeName + ",\n\n"
-                + "We received a request to reset your password.\n"
-                + "Use the link below to set a new password:\n"
+        String safeName = (recipientName == null || recipientName.isBlank()) ? "Utilisateur" : recipientName;
+        return "Bonjour " + safeName + ",\n\n"
+                + "Nous avons reçu une demande de réinitialisation de votre mot de passe.\n"
+                + "Utilisez le lien ci-dessous pour définir un nouveau mot de passe :\n"
                 + resetLink + "\n\n"
-                + "This link will expire in " + resetTokenExpirationMinutes + " minutes.\n"
-                + "If you did not request this reset, please ignore this email.\n\n"
-                + "Best regards,\n"
-                + "Audit Management Team";
+                + "Ce lien expirera dans " + resetTokenExpirationMinutes + " minutes.\n"
+                + "Si vous n'avez pas effectué cette demande, veuillez ignorer cet email.\n\n"
+                + "Cordialement,\n"
+                + "L'équipe Audit Management";
     }
 }

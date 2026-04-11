@@ -35,7 +35,7 @@ public class AuthenticationController {
         AuthenticationResponse response = authenticationService.register(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(new ApiResponse<>("User registered successfully", response));
+                .body(new ApiResponse<>("Utilisateur enregistré avec succès", response));
     }
 
     /*
@@ -49,7 +49,7 @@ public class AuthenticationController {
         AuthenticationResponse response = authenticationService.registerAdmin(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(new ApiResponse<>("Admin registered successfully", response));
+                .body(new ApiResponse<>("Administrateur enregistré avec succès", response));
     }
 
     /*
@@ -60,7 +60,7 @@ public class AuthenticationController {
             @Valid @RequestBody AuthenticationRequest request
     ) {
         AuthenticationResponse response = authenticationService.authenticate(request);
-        return ResponseEntity.ok(new ApiResponse<>("Login successful", response));
+        return ResponseEntity.ok(new ApiResponse<>("Connexion réussie", response));
     }
 
     /*
@@ -71,7 +71,7 @@ public class AuthenticationController {
             @RequestHeader("X-Refresh-Token") String refreshToken
     ) {
         AuthenticationResponse response = authenticationService.refreshToken(refreshToken);
-        return ResponseEntity.ok(new ApiResponse<>("Token refreshed successfully", response));
+        return ResponseEntity.ok(new ApiResponse<>("Token rafraîchi avec succès", response));
     }
 
     @PostMapping("/forgot-password")
@@ -79,7 +79,7 @@ public class AuthenticationController {
             @Valid @RequestBody ForgotPasswordRequest request
     ) {
         authenticationService.forgotPassword(request);
-        return ResponseEntity.ok(new ApiResponse<>("Password reset link sent successfully", null));
+        return ResponseEntity.ok(new ApiResponse<>("Lien de réinitialisation du mot de passe envoyé avec succès", null));
     }
 
     @PostMapping("/reset-password")
@@ -87,7 +87,7 @@ public class AuthenticationController {
             @Valid @RequestBody ResetPasswordRequest request
     ) {
         authenticationService.resetPassword(request);
-        return ResponseEntity.ok(new ApiResponse<>("Password reset successfully", null));
+        return ResponseEntity.ok(new ApiResponse<>("Mot de passe réinitialisé avec succès", null));
     }
 }
 
