@@ -1,5 +1,7 @@
 package tn.enicarthage.auditmanagementback.service;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.enicarthage.auditmanagementback.dto.Reponse.AddReponseDto;
@@ -8,6 +10,7 @@ import tn.enicarthage.auditmanagementback.exception.AuditeNotFoundException;
 import tn.enicarthage.auditmanagementback.exception.QuestionNotFoundException;
 import tn.enicarthage.auditmanagementback.model.*;
 import tn.enicarthage.auditmanagementback.repository.*;
+import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
 
 import java.util.List;
 
@@ -38,8 +41,7 @@ public class ReponseService {
         Option option = optionRepository.findById(dto.optionId())
                 .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
 
-        Audite audite = auditeRepository.findById(dto.auditeId())
-                .orElseThrow(() -> new AuditeNotFoundException("Audite n'existe pas"));
+        Audite audite = resolveAudite();
 
         if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
             throw new RuntimeException("L'audit est terminé !");
@@ -63,6 +65,17 @@ public class ReponseService {
 
         reponseRepository.save(reponse);
         calculateAuditScore(question.getAudit());
+    }
+    private Audite resolveAudite() {
+        if (!SecurityUtils.isAuthenticated()) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (!(currentUser instanceof Audite audite)) {
+            throw new AccessDeniedException("Seul un audité authentifié peut soumettre une réponse");
+        }
+        return auditeRepository.findById(audite.getId())
+                .orElseThrow(() -> new AuditeNotFoundException("Audité authentifié introuvable"));
     }
     public void calculateAuditScore(Audit audit) {
 

@@ -13,6 +13,10 @@ import tn.enicarthage.auditmanagementback.dto.Question.FindOneQuestionDto;
 import tn.enicarthage.auditmanagementback.exception.*;
 import tn.enicarthage.auditmanagementback.model.*;
 import tn.enicarthage.auditmanagementback.repository.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
+
 
 import java.time.LocalDate;
 import java.util.List;
@@ -37,8 +41,7 @@ public class AuditService {
 
     public void addAudit(AddAuditDto auditDto)  {
 
-        Auditeur auditeur = auditeurRepository.findById(auditDto.auditeurId())
-                .orElseThrow(() -> new AuditeurNotFoundException("Auditeur n'existe pas"));
+        Auditeur auditeur = resolveAuditeur();
         TypeAudit typeAudit = typeAuditRepository.findById(auditDto.typeAuditId())
                 .orElseThrow(() -> new TypeAuditNotFoundException(auditDto.typeAuditId()));
         LocalDate today = LocalDate.now();
@@ -81,6 +84,17 @@ public class AuditService {
             }
 
 
+    }
+    private Auditeur resolveAuditeur() {
+        if (!SecurityUtils.isAuthenticated()) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (!(currentUser instanceof Auditeur auditeur)) {
+            throw new AccessDeniedException("Seul un auditeur authentifié peut créer un audit");
+        }
+        return auditeurRepository.findById(auditeur.getId())
+                .orElseThrow(() -> new AuditeurNotFoundException("Auditeur authentifié introuvable"));
     }
     public void updateAudit(UpdateAuditDto dto) {
 
