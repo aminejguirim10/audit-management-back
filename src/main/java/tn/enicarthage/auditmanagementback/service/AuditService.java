@@ -12,35 +12,36 @@ import tn.enicarthage.auditmanagementback.dto.Question.AddQuestionDto;
 import tn.enicarthage.auditmanagementback.dto.Question.FindOneQuestionDto;
 import tn.enicarthage.auditmanagementback.exception.*;
 import tn.enicarthage.auditmanagementback.model.*;
-import tn.enicarthage.auditmanagementback.repository.AuditRepository;
-import tn.enicarthage.auditmanagementback.repository.AuditeRepository;
-import tn.enicarthage.auditmanagementback.repository.AuditeurRepository;
-import tn.enicarthage.auditmanagementback.repository.TypeAuditRepository;
+import tn.enicarthage.auditmanagementback.repository.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
+
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
 public class AuditService {
     private final AuditRepository auditRepository;
-    private final AuditeRepository auditeRepository;
     private final AuditeurRepository auditeurRepository;
     private final TypeAuditRepository typeAuditRepository;
     private final QuestionService questionService;
-    public AuditService(AuditRepository auditRepository, AuditeRepository auditeRepository, AuditeurRepository auditeurRepository, TypeAuditRepository typeAuditRepository, QuestionService questionService) {
+    private final ReponseRepository reponseRepository;
+    public AuditService(AuditRepository auditRepository, AuditeRepository auditeRepository, AuditeurRepository auditeurRepository, TypeAuditRepository typeAuditRepository, QuestionService questionService, ReponseRepository reponseRepository) {
         this.auditRepository = auditRepository;
-        this.auditeRepository = auditeRepository;
         this.auditeurRepository = auditeurRepository;
         this.typeAuditRepository = typeAuditRepository;
         this.questionService = questionService;
+        this.reponseRepository = reponseRepository;
     }
 
     public void addAudit(AddAuditDto auditDto)  {
-        Audite audite = auditeRepository.findById(auditDto.auditeId())
-                .orElseThrow(() -> new AuditeNotFoundException("Audite n'existe pas"));
-        Auditeur auditeur = auditeurRepository.findById(auditDto.auditeurId())
-                .orElseThrow(() -> new AuditeurNotFoundException("Auditeur n'existe pas"));
+
+        Auditeur auditeur = resolveAuditeur();
         TypeAudit typeAudit = typeAuditRepository.findById(auditDto.typeAuditId())
                 .orElseThrow(() -> new TypeAuditNotFoundException(auditDto.typeAuditId()));
         LocalDate today = LocalDate.now();
@@ -69,7 +70,6 @@ public class AuditService {
                     .dateDebut(auditDto.dateDebut())
                     .dateFin(auditDto.dateFin())
                     .status(status)
-                    .audite(audite)
                     .auditeur(auditeur)
                     .type(typeAudit)
                     .build();
@@ -84,6 +84,17 @@ public class AuditService {
             }
 
 
+    }
+    private Auditeur resolveAuditeur() {
+        if (!SecurityUtils.isAuthenticated()) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (!(currentUser instanceof Auditeur auditeur)) {
+            throw new AccessDeniedException("Seul un auditeur authentifié peut créer un audit");
+        }
+        return auditeurRepository.findById(auditeur.getId())
+                .orElseThrow(() -> new AuditeurNotFoundException("Auditeur authentifié introuvable"));
     }
     public void updateAudit(UpdateAuditDto dto) {
 
@@ -124,21 +135,42 @@ public class AuditService {
 
         auditRepository.save(audit);
     }
+
     public AuditDetailsDto findById(Long id) {
 
         Audit audit = auditRepository.findById(id)
-                .orElseThrow(() -> new AuditNotFoundException("Audit n'existe pas'"));
+                .orElseThrow(() -> new AuditNotFoundException("Audit n'existe pas"));
+        updateAuditStatusIfNeeded(audit);
+        auditRepository.save(audit);
+        List<Reponse> responses = reponseRepository.findByQuestion_Audit_Id(id);
+
+        Map<Long, Reponse> responseMap = responses.stream()
+                .collect(Collectors.toMap(
+                        r -> r.getQuestion().getId(),
+                        r -> r
+                ));
 
         List<FindOneQuestionDto> questions = audit.getQuestions()
                 .stream()
-                .map(q -> new FindOneQuestionDto(
-                        q.getId(),
-                        q.getTitle(),
-                        q.getOptions()
-                                .stream()
-                                .map(o -> new FindOneOptionDto(o.getId(), o.getLabel(),o.getSortOrder()))
-                                .toList()
-                ))
+                .map(q -> {
+
+                    Reponse r = responseMap.get(q.getId());
+
+                    return new FindOneQuestionDto(
+                            q.getId(),
+                            q.getTitle(),
+                            q.getOptions()
+                                    .stream()
+                                    .map(o -> new FindOneOptionDto(
+                                            o.getId(),
+                                            o.getLabel(),
+                                            o.getSortOrder()
+                                    ))
+                                    .toList(),
+                            r != null ? r.getOptionChoisie().getId() : null,
+                            r != null ? r.getScore() : null
+                    );
+                })
                 .toList();
 
         return new AuditDetailsDto(
@@ -148,6 +180,8 @@ public class AuditService {
                 audit.getStatus(),
                 audit.getAudite().getName(),
                 audit.getAuditeur().getName(),
+                audit.getScoreTotal(),
+                audit.getResult(),
                 questions
         );
     }
@@ -155,6 +189,10 @@ public class AuditService {
 
         return auditRepository.findAll()
                 .stream()
+                .map(audit -> {
+                    updateAuditStatusIfNeeded(audit);
+                    return audit;
+                })
                 .map(audit -> new AuditSummaryDto(
                         audit.getId(),
                         audit.getTitle(),
@@ -181,6 +219,22 @@ public class AuditService {
 
         auditRepository.delete(audit);
     }
+    public void updateAuditStatusIfNeeded(Audit audit) {
+
+        LocalDate today = LocalDate.now();
+
+        if (today.isAfter(audit.getDateFin())) {
+            audit.setStatus(AuditStatus.TERMINEE);
+        } else if (
+                (today.isEqual(audit.getDateDebut()) || today.isAfter(audit.getDateDebut()))
+                        && today.isBefore(audit.getDateFin())
+        ) {
+            audit.setStatus(AuditStatus.EN_COURS);
+        } else if (today.isBefore(audit.getDateDebut())) {
+            audit.setStatus(AuditStatus.PLANIFIE);
+        }
+    }
+    // TODO : Ajout de l'audite lors du "submit"
 }
 
 

@@ -1,15 +1,19 @@
 package tn.enicarthage.auditmanagementback.service;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.stereotype.Service;
 import tn.enicarthage.auditmanagementback.dto.Vote.AddVoteDto;
 import tn.enicarthage.auditmanagementback.exception.IdeaNotFoundException;
 import tn.enicarthage.auditmanagementback.exception.StudentNotFoundException;
 import tn.enicarthage.auditmanagementback.model.Etudiant;
 import tn.enicarthage.auditmanagementback.model.Idea;
+import tn.enicarthage.auditmanagementback.model.User;
 import tn.enicarthage.auditmanagementback.model.Vote;
 import tn.enicarthage.auditmanagementback.repository.EtudiantRepository;
 import tn.enicarthage.auditmanagementback.repository.IdeaRepository;
 import tn.enicarthage.auditmanagementback.repository.VoteRepository;
+import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
 
 import java.util.Optional;
 
@@ -26,14 +30,12 @@ public class VoteService {
     }
     public void toggleVote(AddVoteDto dto) {
 
-        Etudiant etudiant = etudiantRepository.findById(dto.studentId())
-                .orElseThrow(() -> new StudentNotFoundException("Etudiant n'existe pas"));
+        Etudiant etudiant = resolveStudent();
 
         Idea idea = ideaRepository.findById(dto.ideaId())
                 .orElseThrow(() -> new IdeaNotFoundException("Idée n'existe pas"));
 
-        Optional<Vote> existingVote =
-                voteRepository.findByEtudiantIdAndIdeaId(dto.studentId(), dto.ideaId());
+        Optional<Vote> existingVote = voteRepository.findByEtudiantIdAndIdeaId(etudiant.getId(), dto.ideaId());
 
         if (existingVote.isPresent()) {
             //  UNLIKE (supprimer vote)
@@ -47,5 +49,18 @@ public class VoteService {
 
             voteRepository.save(vote);
         }
+    }
+    private Etudiant resolveStudent() {
+        if (!SecurityUtils.isAuthenticated()) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser instanceof Etudiant currentEtudiant) {
+            return etudiantRepository.findById(currentEtudiant.getId())
+                    .orElseThrow(() -> new StudentNotFoundException("Etudiant authentifié introuvable"));
+        }
+
+        throw new AccessDeniedException("Seul un étudiant authentifié peut voter");
     }
 }

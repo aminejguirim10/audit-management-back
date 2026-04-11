@@ -31,6 +31,8 @@ public class Audit {
     private LocalDate dateFin;
 
     private int scoreTotal;
+    @Enumerated(EnumType.STRING)
+    private AuditResult result;
 
     @ManyToOne
     @JoinColumn(name = "typeAudit_id")

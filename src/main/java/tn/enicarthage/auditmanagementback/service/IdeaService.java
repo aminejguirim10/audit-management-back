@@ -12,7 +12,10 @@ import tn.enicarthage.auditmanagementback.model.Idea;
 import tn.enicarthage.auditmanagementback.model.IdeaStatus;
 import tn.enicarthage.auditmanagementback.repository.EtudiantRepository;
 import tn.enicarthage.auditmanagementback.repository.IdeaRepository;
-
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
+import tn.enicarthage.auditmanagementback.model.User;
+import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
 import java.util.List;
 
 @Service
@@ -24,19 +27,31 @@ public class IdeaService {
         this.etudiantRepository = etudiantRepository;
     }
     public void addIdea(AddIdeaDto ideaDto)  {
+        Etudiant etudiant = resolveStudent();
+        Idea idea= Idea.builder().title(ideaDto.title())
+                .description(ideaDto.description())
+                .category(ideaDto.category())
+                .status(IdeaStatus.ENCOURS)
+                .department(ideaDto.department())
+                .etudiant(etudiant)
+                .build();
 
-        Etudiant etudiant = etudiantRepository.findById(ideaDto.studentId())
-                .orElseThrow(() -> new StudentNotFoundException("Etudiant n'existe pas"));
-            Idea idea= Idea.builder().title(ideaDto.title())
-                    .description(ideaDto.description())
-                    .category(ideaDto.category())
-                    .status(IdeaStatus.ENCOURS)
-                    .department(ideaDto.department())
-                    .etudiant(etudiant)
-                    .build();
 
 
             ideaRepository.save(idea);
+    }
+    private Etudiant resolveStudent() {
+        if (!SecurityUtils.isAuthenticated()) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser instanceof Etudiant currentEtudiant) {
+            return etudiantRepository.findById(currentEtudiant.getId())
+                    .orElseThrow(() -> new StudentNotFoundException("Etudiant authentifié introuvable"));
+        }
+
+        throw new AccessDeniedException("Seul un étudiant authentifié peut créer une idée");
     }
     public FindOneIdeaDto getIdeaById(Long id) {
 

@@ -14,8 +14,7 @@ public record AddIdeaDto(
         @NotNull(message = "Categorie est requise!")
         CategoryIdea category,
         @NotNull(message = "Departement est requis!")
-        Department department,
-        @NotNull(message = "Etudiant est requis!")
-        Long studentId
+        Department department
+
 
 ) {}
