@@ -3,6 +3,7 @@ package tn.enicarthage.auditmanagementback.security.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -36,7 +37,10 @@ public class SecurityConfig {
      */
     private static final String[] WHITE_LIST_URL = {
             "/public/**",
-            "/auth/**"
+            "/auth/login",
+            "/auth/refresh-token",
+            "/auth/forgot-password",
+            "/auth/reset-password"
     };
 
     /*
@@ -50,23 +54,17 @@ public class SecurityConfig {
 
                 // Configure CORS
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            /*  //uncomment this after to make the right routes in authorization
                 // Configure authorization rules
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints - no authentication required
                         .requestMatchers(WHITE_LIST_URL).permitAll()
 
-                        // Admin only endpoints
-                        .requestMatchers("/api/v1/test/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                    // Admin-only registration routes
+                    .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/register-admin").hasRole("ADMIN")
 
-                        // User endpoints - requires ETUDIANT or ADMIN role
-                        .requestMatchers("/api/v1/test/user/**").hasAnyRole("ETUDIANT", "ADMIN")
-                        .requestMatchers("/api/v1/user/**").hasAnyRole("ETUDIANT", "ADMIN")
                         // All other requests require authentication
                         .anyRequest().authenticated()
                 )
-                */
                 // Configure stateless session management (no session cookies)
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)

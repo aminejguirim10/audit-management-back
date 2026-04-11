@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 import tn.enicarthage.auditmanagementback.security.dto.AuthenticationRequest;
@@ -26,9 +27,10 @@ public class AuthenticationController {
     private final AuthenticationService authenticationService;
 
     /*
-     * Register a new user with USER role.
+     * Register a new user (ADMIN-only endpoint).
      */
     @PostMapping("/register")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> register(
             @Valid @RequestBody RegisterRequest request
     ) {
@@ -43,6 +45,7 @@ public class AuthenticationController {
      * Note: In production, this should be protected or removed.
      */
     @PostMapping("/register-admin")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> registerAdmin(
             @Valid @RequestBody RegisterRequest request
     ) {

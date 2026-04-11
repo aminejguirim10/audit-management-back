@@ -28,6 +28,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
 
+    private boolean isPublicEndpoint(HttpServletRequest request) {
+        String path = request.getServletPath();
+        String method = request.getMethod();
+
+        if ("OPTIONS".equalsIgnoreCase(method)) {
+            return true;
+        }
+
+        return path.startsWith("/public/")
+                || "/auth/login".equals(path)
+                || "/auth/refresh-token".equals(path)
+                || "/auth/forgot-password".equals(path)
+                || "/auth/reset-password".equals(path);
+    }
+
     @Override
     protected void doFilterInternal(
             @NonNull HttpServletRequest request,
@@ -35,8 +50,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
 
-        // Skip authentication for auth endpoints
-        if (request.getServletPath().contains("/auth")) {
+        // Skip JWT authentication only for truly public endpoints.
+        if (isPublicEndpoint(request)) {
             filterChain.doFilter(request, response);
             return;
         }

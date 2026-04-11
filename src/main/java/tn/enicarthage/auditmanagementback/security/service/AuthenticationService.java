@@ -32,6 +32,7 @@ import tn.enicarthage.auditmanagementback.security.exception.PasswordResetUserNo
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Objects;
 
 /*
@@ -84,7 +85,7 @@ public class AuthenticationService {
         userRepository.save(user);
 
         // Generate tokens
-        String accessToken = jwtService.generateToken(user);
+        String accessToken = generateAccessToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
         return buildAuthenticationResponse(user, accessToken, refreshToken);
@@ -112,7 +113,7 @@ public class AuthenticationService {
                 .orElseThrow(() -> new BadCredentialsException("Utilisateur non trouvé"));
 
         // Generate tokens
-        String accessToken = jwtService.generateToken(user);
+        String accessToken = generateAccessToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
         return buildAuthenticationResponse(user, accessToken, refreshToken);
@@ -140,9 +141,14 @@ public class AuthenticationService {
         }
 
         // Generate new access token
-        String newAccessToken = jwtService.generateToken(user);
+        String newAccessToken = generateAccessToken(user);
 
         return buildAuthenticationResponse(user, newAccessToken, refreshToken);
+    }
+
+    private String generateAccessToken(User user) {
+        Map<String, Object> claims = Map.of("role", user.getRole().name());
+        return jwtService.generateToken(claims, user);
     }
 
     @Transactional
@@ -266,4 +272,6 @@ public class AuthenticationService {
                     .build();
         };
     }
+
+
 }
