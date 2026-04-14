@@ -34,7 +34,14 @@ public class CommentService {
 
     public void addComment(AddCommentDto commentDto) {
 
-        Etudiant etudiant = resolveStudent();
+        User user = SecurityUtils.getCurrentUser();
+        if (user == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        if (!(user instanceof Etudiant)) {
+            throw new AccessDeniedException("Seul un étudiant authentifié peut créer une idée");
+        }
+        Etudiant etudiant = (Etudiant) user;
 
         Idea idea = ideaRepository.findById(commentDto.ideaId())
                 .orElseThrow(() -> new IdeaNotFoundException("Idee n'existe pas"));
@@ -48,19 +55,7 @@ public class CommentService {
 
         commentRepository.save(comment);
     }
-    private Etudiant resolveStudent() {
-        if (!SecurityUtils.isAuthenticated()) {
-            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
-        }
 
-        User currentUser = SecurityUtils.getCurrentUser();
-        if (currentUser instanceof Etudiant currentEtudiant) {
-            return etudiantRepository.findById(currentEtudiant.getId())
-                    .orElseThrow(() -> new StudentNotFoundException("Etudiant authentifié introuvable"));
-        }
-
-        throw new AccessDeniedException("Seul un étudiant authentifié peut commenter");
-    }
 
     public List<CommentSummaryDto> getCommentsByIdea(Long ideaId) {
         Idea idea = ideaRepository.findById(ideaId)

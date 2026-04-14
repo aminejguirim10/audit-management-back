@@ -7,14 +7,11 @@ import tn.enicarthage.auditmanagementback.dto.Idea.FindOneIdeaDto;
 import tn.enicarthage.auditmanagementback.dto.Idea.IdeaStatusUpdateDto;
 import tn.enicarthage.auditmanagementback.exception.IdeaNotFoundException;
 import tn.enicarthage.auditmanagementback.exception.StudentNotFoundException;
-import tn.enicarthage.auditmanagementback.model.Etudiant;
-import tn.enicarthage.auditmanagementback.model.Idea;
-import tn.enicarthage.auditmanagementback.model.IdeaStatus;
+import tn.enicarthage.auditmanagementback.model.*;
 import tn.enicarthage.auditmanagementback.repository.EtudiantRepository;
 import tn.enicarthage.auditmanagementback.repository.IdeaRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
-import tn.enicarthage.auditmanagementback.model.User;
 import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
 import java.util.List;
 
@@ -27,7 +24,14 @@ public class IdeaService {
         this.etudiantRepository = etudiantRepository;
     }
     public void addIdea(AddIdeaDto ideaDto)  {
-        Etudiant etudiant = resolveStudent();
+        User user = SecurityUtils.getCurrentUser();
+        if (user == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        if (!(user instanceof Etudiant)) {
+            throw new AccessDeniedException("Seul un étudiant authentifié peut créer une idée");
+        }
+        Etudiant etudiant = (Etudiant) user;
         Idea idea= Idea.builder().title(ideaDto.title())
                 .description(ideaDto.description())
                 .category(ideaDto.category())
@@ -40,19 +44,7 @@ public class IdeaService {
 
             ideaRepository.save(idea);
     }
-    private Etudiant resolveStudent() {
-        if (!SecurityUtils.isAuthenticated()) {
-            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
-        }
 
-        User currentUser = SecurityUtils.getCurrentUser();
-        if (currentUser instanceof Etudiant currentEtudiant) {
-            return etudiantRepository.findById(currentEtudiant.getId())
-                    .orElseThrow(() -> new StudentNotFoundException("Etudiant authentifié introuvable"));
-        }
-
-        throw new AccessDeniedException("Seul un étudiant authentifié peut créer une idée");
-    }
     public FindOneIdeaDto getIdeaById(Long id) {
 
         Idea idea = ideaRepository.findById(id)
@@ -95,7 +87,18 @@ public class IdeaService {
 
         Idea idea = ideaRepository.findById(dto.ideaId())
                 .orElseThrow(() -> new IdeaNotFoundException("Idee n'existe pas"));
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser == null) {
+            throw new AccessDeniedException("L'utilisateur n'est pas authentifié");
+        }
 
+        if (currentUser instanceof Auditeur auditeur) {
+            if (idea.getDepartment() == null || auditeur.getDepartment() == null || !idea.getDepartment().equals(auditeur.getDepartment())) {
+                throw new AccessDeniedException("Vous ne pouvez modifier que le statut des idées de votre département");
+            }
+        } else if (!SecurityUtils.hasRole("ADMIN")) {
+            throw new AccessDeniedException("Accès refusé");
+        }
         idea.setStatus(dto.status());
 
         ideaRepository.save(idea);

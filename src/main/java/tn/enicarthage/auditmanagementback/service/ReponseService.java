@@ -41,10 +41,20 @@ public class ReponseService {
         Option option = optionRepository.findById(dto.optionId())
                 .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
 
-        Audite audite = resolveAudite();
+        User user = SecurityUtils.getCurrentUser();
+        if (user == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        if (!(user instanceof Audite)) {
+            throw new AccessDeniedException("Seul un audité authentifié peut ajouter une réponse");
+        }
+        Audite audite = (Audite) user;
 
         if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
             throw new RuntimeException("L'audit est terminé !");
+        }
+        if (question.getAudit().getAudite() == null || !question.getAudit().getAudite().getId().equals(audite.getId())) {
+            throw new AccessDeniedException("Vous ne pouvez répondre qu'aux audits qui vous sont dédiés");
         }
 
         if (!option.getQuestion().getId().equals(question.getId())) {
@@ -66,17 +76,7 @@ public class ReponseService {
         reponseRepository.save(reponse);
         calculateAuditScore(question.getAudit());
     }
-    private Audite resolveAudite() {
-        if (!SecurityUtils.isAuthenticated()) {
-            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
-        }
-        User currentUser = SecurityUtils.getCurrentUser();
-        if (!(currentUser instanceof Audite audite)) {
-            throw new AccessDeniedException("Seul un audité authentifié peut soumettre une réponse");
-        }
-        return auditeRepository.findById(audite.getId())
-                .orElseThrow(() -> new AuditeNotFoundException("Audité authentifié introuvable"));
-    }
+
     public void calculateAuditScore(Audit audit) {
 
         List<Reponse> responses = reponseRepository
@@ -99,7 +99,17 @@ public class ReponseService {
 
         Reponse reponse = reponseRepository.findById(dto.reponseId())
                 .orElseThrow(() -> new RuntimeException("Reponse n'existe pas"));
-
+        User user = SecurityUtils.getCurrentUser();
+        if (user == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        if (!(user instanceof Audite)) {
+            throw new AccessDeniedException("Seul un audité authentifié peut ajouter une réponse");
+        }
+        Audite audite = (Audite) user;
+        if (reponse.getAudite() == null || !reponse.getAudite().getId().equals(audite.getId())) {
+            throw new AccessDeniedException("Vous ne pouvez modifier que vos propres réponses");
+        }
         Option option = optionRepository.findById(dto.optionId())
                 .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
 

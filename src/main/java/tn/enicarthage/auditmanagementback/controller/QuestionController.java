@@ -2,6 +2,7 @@ package tn.enicarthage.auditmanagementback.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 import tn.enicarthage.auditmanagementback.dto.Question.AddQuestionDto;
@@ -18,6 +19,7 @@ public class QuestionController {
     }
 
     @PostMapping("/audit/{auditId}")
+    @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<String>> addQuestion(
             @PathVariable Long auditId,
             @Valid @RequestBody AddQuestionDto questionDto) {
@@ -29,6 +31,7 @@ public class QuestionController {
         );
     }
     @PutMapping
+    @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<String>> updateQuestion(
             @Valid @RequestBody UpdateQuestionDto dto) {
 

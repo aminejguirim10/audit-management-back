@@ -10,6 +10,7 @@ import tn.enicarthage.auditmanagementback.dto.Idea.AddIdeaDto;
 import tn.enicarthage.auditmanagementback.dto.Idea.FindOneIdeaDto;
 import tn.enicarthage.auditmanagementback.dto.Idea.IdeaStatusUpdateDto;
 import tn.enicarthage.auditmanagementback.service.IdeaService;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
@@ -19,6 +20,7 @@ import java.util.List;
 public class IdeaController {
     private final IdeaService ideaService;
     @PostMapping
+    @PreAuthorize("hasRole('ETUDIANT')")
     public ResponseEntity<ApiResponse<Object>> addIdea(@Valid @RequestBody AddIdeaDto ideaDto){
 
 
@@ -43,6 +45,7 @@ public class IdeaController {
         return ResponseEntity.ok(ideas);
     }
     @PutMapping("/status")
+    @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<Void>> updateIdeaStatus(
             @Valid @RequestBody IdeaStatusUpdateDto dto) {
 

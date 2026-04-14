@@ -41,7 +41,14 @@ public class AuditService {
 
     public void addAudit(AddAuditDto auditDto)  {
 
-        Auditeur auditeur = resolveAuditeur();
+        User user = SecurityUtils.getCurrentUser();
+        if (user == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        if (!(user instanceof Auditeur)) {
+            throw new AccessDeniedException("Seul un auditeur authentifié peut créer un audit");
+        }
+        Auditeur auditeur = (Auditeur) user;
         TypeAudit typeAudit = typeAuditRepository.findById(auditDto.typeAuditId())
                 .orElseThrow(() -> new TypeAuditNotFoundException(auditDto.typeAuditId()));
         LocalDate today = LocalDate.now();
@@ -85,17 +92,7 @@ public class AuditService {
 
 
     }
-    private Auditeur resolveAuditeur() {
-        if (!SecurityUtils.isAuthenticated()) {
-            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
-        }
-        User currentUser = SecurityUtils.getCurrentUser();
-        if (!(currentUser instanceof Auditeur auditeur)) {
-            throw new AccessDeniedException("Seul un auditeur authentifié peut créer un audit");
-        }
-        return auditeurRepository.findById(auditeur.getId())
-                .orElseThrow(() -> new AuditeurNotFoundException("Auditeur authentifié introuvable"));
-    }
+
     public void updateAudit(UpdateAuditDto dto) {
 
         Audit audit = auditRepository.findById(dto.auditId())
@@ -140,6 +137,7 @@ public class AuditService {
 
         Audit audit = auditRepository.findById(id)
                 .orElseThrow(() -> new AuditNotFoundException("Audit n'existe pas"));
+        verifyAuditAccess(audit);
         updateAuditStatusIfNeeded(audit);
         auditRepository.save(audit);
         List<Reponse> responses = reponseRepository.findByQuestion_Audit_Id(id);
@@ -186,9 +184,21 @@ public class AuditService {
         );
     }
     public List<AuditSummaryDto> findAll() {
+        User currentUser = SecurityUtils.getCurrentUser();
+        List<Audit> audits;
 
-        return auditRepository.findAll()
-                .stream()
+        if (currentUser == null || currentUser.getRole() == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+
+        switch (currentUser.getRole()) {
+            case ADMIN -> audits = auditRepository.findAll();
+            case AUDITEUR -> audits = auditRepository.findByAuditeurId(currentUser.getId());
+            case AUDITE -> audits = auditRepository.findByAuditeId(currentUser.getId());
+            default -> throw new AccessDeniedException("Accès refusé");
+        }
+
+        return audits.stream()
                 .map(audit -> {
                     updateAuditStatusIfNeeded(audit);
                     return audit;
@@ -205,10 +215,37 @@ public class AuditService {
                 ))
                 .toList();
     }
+    private void verifyAuditAccess(Audit audit) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+
+        if (currentUser.getRole() == Role.ADMIN) {
+            return;
+        }
+
+        if (currentUser.getRole() == Role.AUDITEUR) {
+            if (audit.getAuditeur() == null || !audit.getAuditeur().getId().equals(currentUser.getId())) {
+                throw new AccessDeniedException("Vous ne pouvez voir que vos propres audits");
+            }
+            return;
+        }
+
+        if (currentUser.getRole() == Role.AUDITE) {
+            if (audit.getAudite() == null || !audit.getAudite().getId().equals(currentUser.getId())) {
+                throw new AccessDeniedException("Vous ne pouvez voir que vos audits dédiés");
+            }
+            return;
+        }
+
+        throw new AccessDeniedException("Accès refusé");
+    }
     public void deleteAudit(Long auditId) {
 
         Audit audit = auditRepository.findById(auditId)
                 .orElseThrow(() -> new RuntimeException("Audit n'existe pas'"));
+        verifyAuditAccess(audit);
 
         if (audit.getStatus() == AuditStatus.EN_COURS) {
             throw new RuntimeException("Impossible de supprimer un audit en cours");
