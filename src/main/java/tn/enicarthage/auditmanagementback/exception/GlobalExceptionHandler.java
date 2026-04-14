@@ -38,6 +38,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>(ex.getMessage(), null));
     }
+    // Type d'audit introuvable
     @ExceptionHandler(AuditeNotFoundException.class)
     public ResponseEntity<ApiResponse<Object>> handleAuditeNotFound(AuditeNotFoundException ex){
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
@@ -76,15 +77,14 @@ public class GlobalExceptionHandler {
     }
     // Not Found
     @ExceptionHandler(TypeAuditNotFoundException.class)
-    public ResponseEntity<ApiResponse<String>> handleNotFound(
-            TypeAuditNotFoundException ex) {
+    public ResponseEntity<ApiResponse<String>> handleNotFound(TypeAuditNotFoundException ex) {
         ApiResponse<String> response = new ApiResponse<>();
         response.setMessage(ex.getMessage());
         response.setData(null);
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
 
-    // Already Exists
+    // Type d'audit déjà existant
     @ExceptionHandler(TypeAuditAlreadyExistsException.class)
     public ResponseEntity<ApiResponse<String>> handleAlreadyExists(
             TypeAuditAlreadyExistsException ex) {
@@ -93,4 +93,24 @@ public class GlobalExceptionHandler {
         response.setData(null);
         return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
     }
+
+    // Utilisateur introuvable
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ApiResponse<String>> handleUserNotFound(
+            UserNotFoundException ex) {
+        ApiResponse<String> response = new ApiResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    // Objet vide
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(
+            IllegalArgumentException ex) {
+        ApiResponse<Void> response = new ApiResponse<>();
+        response.setMessage(ex.getMessage());
+        response.setData(null);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
 }
