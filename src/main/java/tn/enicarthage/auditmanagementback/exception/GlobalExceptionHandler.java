@@ -6,7 +6,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tn.enicarthage.auditmanagementback.dto.ApiResponse;
-
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,6 +39,43 @@ public class GlobalExceptionHandler {
                 .body(new ApiResponse<>(ex.getMessage(), null));
     }
     // Type d'audit introuvable
+    @ExceptionHandler(AuditeNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuditeNotFound(AuditeNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(AuditeurNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuditeurNotFound(AuditeurNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(AuditNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuditNotFound(AuditNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(QuestionNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleQuestionNotFound(QuestionNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(OptionNotNullException.class)
+    public ResponseEntity<ApiResponse<Object>> handleOptionNotNull(OptionNotNullException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+
+    @ExceptionHandler(AuthenticationCredentialsNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuthenticationCredentialsNotFound(AuthenticationCredentialsNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    // Not Found
     @ExceptionHandler(TypeAuditNotFoundException.class)
     public ResponseEntity<ApiResponse<String>> handleNotFound(TypeAuditNotFoundException ex) {
         ApiResponse<String> response = new ApiResponse<>();

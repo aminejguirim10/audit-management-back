@@ -31,6 +31,8 @@ public class Audit {
     private LocalDate dateFin;
 
     private int scoreTotal;
+    @Enumerated(EnumType.STRING)
+    private AuditResult result;
 
     @ManyToOne
     @JoinColumn(name = "typeAudit_id")
@@ -39,7 +41,7 @@ public class Audit {
     @OneToMany(mappedBy="audit" )
     private List<CorrectiveAction> correctiveActions;
 
-    @OneToMany(mappedBy="audit")
+    @OneToMany(mappedBy="audit",cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Question> questions;
 
     @OneToMany(mappedBy = "audit")

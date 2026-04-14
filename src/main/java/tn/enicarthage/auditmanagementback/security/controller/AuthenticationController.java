@@ -4,11 +4,14 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 import tn.enicarthage.auditmanagementback.security.dto.AuthenticationRequest;
 import tn.enicarthage.auditmanagementback.security.dto.AuthenticationResponse;
+import tn.enicarthage.auditmanagementback.security.dto.ForgotPasswordRequest;
 import tn.enicarthage.auditmanagementback.security.dto.RegisterRequest;
+import tn.enicarthage.auditmanagementback.security.dto.ResetPasswordRequest;
 import tn.enicarthage.auditmanagementback.security.service.AuthenticationService;
 
 /*
@@ -24,16 +27,17 @@ public class AuthenticationController {
     private final AuthenticationService authenticationService;
 
     /*
-     * Register a new user with USER role.
+     * Register a new user (ADMIN-only endpoint).
      */
     @PostMapping("/register")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> register(
             @Valid @RequestBody RegisterRequest request
     ) {
         AuthenticationResponse response = authenticationService.register(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(new ApiResponse<>("User registered successfully", response));
+                .body(new ApiResponse<>("Utilisateur enregistré avec succès", response));
     }
 
     /*
@@ -41,13 +45,14 @@ public class AuthenticationController {
      * Note: In production, this should be protected or removed.
      */
     @PostMapping("/register-admin")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> registerAdmin(
             @Valid @RequestBody RegisterRequest request
     ) {
         AuthenticationResponse response = authenticationService.registerAdmin(request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(new ApiResponse<>("Admin registered successfully", response));
+                .body(new ApiResponse<>("Administrateur enregistré avec succès", response));
     }
 
     /*
@@ -58,7 +63,7 @@ public class AuthenticationController {
             @Valid @RequestBody AuthenticationRequest request
     ) {
         AuthenticationResponse response = authenticationService.authenticate(request);
-        return ResponseEntity.ok(new ApiResponse<>("Login successful", response));
+        return ResponseEntity.ok(new ApiResponse<>("Connexion réussie", response));
     }
 
     /*
@@ -69,7 +74,23 @@ public class AuthenticationController {
             @RequestHeader("X-Refresh-Token") String refreshToken
     ) {
         AuthenticationResponse response = authenticationService.refreshToken(refreshToken);
-        return ResponseEntity.ok(new ApiResponse<>("Token refreshed successfully", response));
+        return ResponseEntity.ok(new ApiResponse<>("Token rafraîchi avec succès", response));
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse<Object>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request
+    ) {
+        authenticationService.forgotPassword(request);
+        return ResponseEntity.ok(new ApiResponse<>("Lien de réinitialisation du mot de passe envoyé avec succès", null));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse<Object>> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request
+    ) {
+        authenticationService.resetPassword(request);
+        return ResponseEntity.ok(new ApiResponse<>("Mot de passe réinitialisé avec succès", null));
     }
 }
 

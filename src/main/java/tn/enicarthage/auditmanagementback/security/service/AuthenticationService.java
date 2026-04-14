@@ -1,7 +1,9 @@
 package tn.enicarthage.auditmanagementback.security.service;
 
 
+import io.jsonwebtoken.ExpiredJwtException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -20,7 +22,18 @@ import tn.enicarthage.auditmanagementback.repository.UserRepository;
 import tn.enicarthage.auditmanagementback.security.config.JwtService;
 import tn.enicarthage.auditmanagementback.security.dto.AuthenticationRequest;
 import tn.enicarthage.auditmanagementback.security.dto.AuthenticationResponse;
+import tn.enicarthage.auditmanagementback.security.dto.ForgotPasswordRequest;
 import tn.enicarthage.auditmanagementback.security.dto.RegisterRequest;
+import tn.enicarthage.auditmanagementback.security.dto.ResetPasswordRequest;
+import tn.enicarthage.auditmanagementback.security.exception.InvalidPasswordResetTokenException;
+import tn.enicarthage.auditmanagementback.security.exception.PasswordResetPasswordMismatchException;
+import tn.enicarthage.auditmanagementback.security.exception.PasswordResetTokenExpiredException;
+import tn.enicarthage.auditmanagementback.security.exception.PasswordResetUserNotFoundException;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.Objects;
 
 /*
  * Service class handling authentication operations.
@@ -34,6 +47,10 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final PasswordResetEmailService passwordResetEmailService;
+
+    @Value("${application.security.password-reset.frontend-url}")
+    private String passwordResetFrontendUrl;
 
     /*
      * Register a new user with USER role.
@@ -58,7 +75,7 @@ public class AuthenticationService {
     private AuthenticationResponse registerWithRole(RegisterRequest request, Role role) {
         // Check if email already exists
         if (userRepository.existsByEmail(request.getEmail())) {
-            throw new IllegalArgumentException("Email already registered: " + request.getEmail());
+            throw new IllegalArgumentException("Email déjà enregistré : " + request.getEmail());
         }
 
         // Build the correct entity type based on role so JOINED inheritance
@@ -68,7 +85,7 @@ public class AuthenticationService {
         userRepository.save(user);
 
         // Generate tokens
-        String accessToken = jwtService.generateToken(user);
+        String accessToken = generateAccessToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
         return buildAuthenticationResponse(user, accessToken, refreshToken);
@@ -88,15 +105,15 @@ public class AuthenticationService {
                     )
             );
         } catch (AuthenticationException e) {
-            throw new BadCredentialsException("Invalid email or password");
+            throw new BadCredentialsException("Email ou mot de passe invalide");
         }
 
         // Fetch user from database
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new BadCredentialsException("User not found"));
+                .orElseThrow(() -> new BadCredentialsException("Utilisateur non trouvé"));
 
         // Generate tokens
-        String accessToken = jwtService.generateToken(user);
+        String accessToken = generateAccessToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
         return buildAuthenticationResponse(user, accessToken, refreshToken);
@@ -111,22 +128,51 @@ public class AuthenticationService {
         String userEmail = jwtService.extractUsername(refreshToken);
 
         if (userEmail == null) {
-            throw new BadCredentialsException("Invalid refresh token");
+            throw new BadCredentialsException("Token de rafraîchissement invalide");
         }
 
         // Fetch user
         User user = userRepository.findByEmail(userEmail)
-                .orElseThrow(() -> new BadCredentialsException("User not found"));
+                .orElseThrow(() -> new BadCredentialsException("Utilisateur non trouvé"));
 
         // Validate refresh token
         if (!jwtService.isTokenValid(refreshToken, user)) {
-            throw new BadCredentialsException("Invalid or expired refresh token");
+            throw new BadCredentialsException("Token de rafraîchissement invalide ou expiré");
         }
 
         // Generate new access token
-        String newAccessToken = jwtService.generateToken(user);
+        String newAccessToken = generateAccessToken(user);
 
         return buildAuthenticationResponse(user, newAccessToken, refreshToken);
+    }
+
+    private String generateAccessToken(User user) {
+        Map<String, Object> claims = Map.of("role", user.getRole().name());
+        return jwtService.generateToken(claims, user);
+    }
+
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request) {
+        String email = request.getEmail() == null ? null : request.getEmail().trim();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new PasswordResetUserNotFoundException("Aucun utilisateur trouvé avec l'email : " + email));
+
+        String tokenValue = jwtService.generatePasswordResetToken(user);
+
+        String resetLink = buildResetLink(tokenValue);
+        passwordResetEmailService.sendPasswordResetEmail(user.getEmail(), user.getName(), resetLink);
+    }
+
+    @Transactional
+    public void resetPassword(ResetPasswordRequest request) {
+        if (!Objects.equals(request.getNewPassword(), request.getConfirmPassword())) {
+            throw new PasswordResetPasswordMismatchException("Le nouveau mot de passe et la confirmation ne correspondent pas");
+        }
+
+        User user = validatePasswordResetTokenAndGetUser(request.getToken());
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     /*
@@ -145,6 +191,46 @@ public class AuthenticationService {
                 .email(user.getEmail())
                 .role(user.getRole().name())
                 .build();
+    }
+
+    private User validatePasswordResetTokenAndGetUser(String token) {
+        String tokenValue = token == null ? null : token.trim();
+
+        if (tokenValue == null || tokenValue.isBlank()) {
+            throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
+        }
+
+        final String email;
+        try {
+            email = jwtService.extractUsername(tokenValue);
+        } catch (ExpiredJwtException ex) {
+            throw new PasswordResetTokenExpiredException("Le token de réinitialisation de mot de passe a expiré");
+        } catch (Exception ex) {
+            throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
+        }
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new PasswordResetUserNotFoundException("Aucun utilisateur trouvé avec l'email : " + email));
+
+        try {
+            if (!jwtService.isPasswordResetTokenValid(tokenValue, user)) {
+                throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
+            }
+        } catch (ExpiredJwtException ex) {
+            throw new PasswordResetTokenExpiredException("Le token de réinitialisation de mot de passe a expiré");
+        } catch (InvalidPasswordResetTokenException ex) {
+            throw ex;
+        } catch (Exception ex) {
+            throw new InvalidPasswordResetTokenException("Token de réinitialisation de mot de passe invalide");
+        }
+
+        return user;
+    }
+
+    private String buildResetLink(String token) {
+        String separator = passwordResetFrontendUrl.contains("?") ? "&" : "?";
+        String encodedToken = URLEncoder.encode(token, StandardCharsets.UTF_8);
+        return passwordResetFrontendUrl + separator + "token=" + encodedToken;
     }
 
     private User buildUserByRole(RegisterRequest request, Role role) {
@@ -186,4 +272,6 @@ public class AuthenticationService {
                     .build();
         };
     }
+
+
 }
