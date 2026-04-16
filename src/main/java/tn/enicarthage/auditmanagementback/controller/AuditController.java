@@ -9,6 +9,7 @@ import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 import tn.enicarthage.auditmanagementback.dto.Audit.AddAuditDto;
 import tn.enicarthage.auditmanagementback.dto.Audit.AuditDetailsDto;
 import tn.enicarthage.auditmanagementback.dto.Audit.AuditSummaryDto;
+import tn.enicarthage.auditmanagementback.dto.Audit.ChatAuditSummaryDto;
 import tn.enicarthage.auditmanagementback.dto.Audit.UpdateAuditDto;
 import tn.enicarthage.auditmanagementback.dto.Idea.AddIdeaDto;
 import tn.enicarthage.auditmanagementback.service.AuditService;
@@ -53,6 +54,19 @@ public class AuditController {
 
         return ResponseEntity.ok(audits);
     }
+
+    @GetMapping("/me/chat")
+    public ResponseEntity<ApiResponse<List<ChatAuditSummaryDto>>> getMyChatAudits() {
+        List<ChatAuditSummaryDto> audits = auditService.getMyChatAudits();
+        return ResponseEntity.ok(new ApiResponse<>("Audits de conversation recuperes avec succes", audits));
+    }
+
+    @GetMapping("/me/chat/{auditId}")
+    public ResponseEntity<ApiResponse<ChatAuditSummaryDto>> getMyChatAuditById(@PathVariable Long auditId) {
+        ChatAuditSummaryDto audit = auditService.getMyChatAuditById(auditId);
+        return ResponseEntity.ok(new ApiResponse<>("Audit de conversation recupere avec succes", audit));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<String>> deleteAudit(@PathVariable Long id) {
 

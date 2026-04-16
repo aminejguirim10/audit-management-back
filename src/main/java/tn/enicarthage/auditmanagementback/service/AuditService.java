@@ -5,8 +5,8 @@ import org.springframework.stereotype.Service;
 import tn.enicarthage.auditmanagementback.dto.Audit.AddAuditDto;
 import tn.enicarthage.auditmanagementback.dto.Audit.AuditDetailsDto;
 import tn.enicarthage.auditmanagementback.dto.Audit.AuditSummaryDto;
+import tn.enicarthage.auditmanagementback.dto.Audit.ChatAuditSummaryDto;
 import tn.enicarthage.auditmanagementback.dto.Audit.UpdateAuditDto;
-import tn.enicarthage.auditmanagementback.dto.Idea.AddIdeaDto;
 import tn.enicarthage.auditmanagementback.dto.Option.FindOneOptionDto;
 import tn.enicarthage.auditmanagementback.dto.Question.AddQuestionDto;
 import tn.enicarthage.auditmanagementback.dto.Question.FindOneQuestionDto;
@@ -205,6 +205,72 @@ public class AuditService {
                 ))
                 .toList();
     }
+
+    public List<ChatAuditSummaryDto> getMyChatAudits() {
+        if (!SecurityUtils.isAuthenticated()) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifie");
+        }
+
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifie");
+        }
+
+        List<Audit> audits;
+        if (currentUser instanceof Auditeur) {
+            audits = auditRepository.findByAuditeurIdOrderByDateDebutDesc(currentUser.getId());
+        } else if (currentUser instanceof Audite) {
+            audits = auditRepository.findByAuditeIdOrderByDateDebutDesc(currentUser.getId());
+        } else {
+            throw new AccessDeniedException("Seuls l'auditeur et l'audite peuvent acceder a la messagerie");
+        }
+
+        return audits.stream()
+                .map(this::mapToChatAuditSummary)
+                .toList();
+    }
+
+    public ChatAuditSummaryDto getMyChatAuditById(Long auditId) {
+        if (!SecurityUtils.isAuthenticated()) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifie");
+        }
+
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifie");
+        }
+
+        if (!(currentUser instanceof Auditeur) && !(currentUser instanceof Audite)) {
+            throw new AccessDeniedException("Seuls l'auditeur et l'audite peuvent acceder a la messagerie");
+        }
+
+        Audit audit = auditRepository.findById(auditId)
+                .orElseThrow(() -> new AuditNotFoundException("Audit n'existe pas"));
+
+        boolean allowed = auditRepository.existsConversationParticipant(auditId, currentUser.getId());
+        if (!allowed) {
+            throw new AccessDeniedException("Vous n'avez pas acces a cette conversation d'audit");
+        }
+
+        return mapToChatAuditSummary(audit);
+    }
+
+    private ChatAuditSummaryDto mapToChatAuditSummary(Audit audit) {
+        return new ChatAuditSummaryDto(
+                audit.getId(),
+                audit.getTitle(),
+                audit.getStatus(),
+                audit.getDepartment(),
+                audit.getDateDebut(),
+                audit.getDateFin(),
+                audit.getType() != null ? audit.getType().getName() : null,
+                audit.getAudite() != null ? audit.getAudite().getId() : null,
+                audit.getAudite() != null ? audit.getAudite().getName() : null,
+                audit.getAuditeur() != null ? audit.getAuditeur().getId() : null,
+                audit.getAuditeur() != null ? audit.getAuditeur().getName() : null
+        );
+    }
+
     public void deleteAudit(Long auditId) {
 
         Audit audit = auditRepository.findById(auditId)

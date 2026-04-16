@@ -40,7 +40,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || "/auth/login".equals(path)
                 || "/auth/refresh-token".equals(path)
                 || "/auth/forgot-password".equals(path)
-                || "/auth/reset-password".equals(path);
+            || "/auth/reset-password".equals(path)
+            || path.startsWith("/chat-socket");
     }
 
     @Override
