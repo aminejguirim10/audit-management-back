@@ -12,12 +12,15 @@ public record UpdateUserDto(
                 regexp = "^[0-9]{8}$",
                 message = "Le numéro de téléphone n'est pas valide !"
         )
-        String phoneNumber
+        String phoneNumber,
+
+        @Size(max = 2048, message = "L'URL de la photo de profil est trop longue !")
+        String profilePhotoUrl
 
         // Validation : objet vide non accepté
 ) {
     public UpdateUserDto {
-        if (name == null && phoneNumber == null) {
+        if (name == null && phoneNumber == null && profilePhotoUrl == null) {
             throw new IllegalArgumentException(
                     "Au moins un champ doit être renseigné !"
             );

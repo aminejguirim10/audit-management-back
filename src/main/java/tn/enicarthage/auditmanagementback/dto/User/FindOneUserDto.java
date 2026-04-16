@@ -8,6 +8,7 @@ public record FindOneUserDto(
         String name,
         String email,
         String phoneNumber,
+        String profilePhotoUrl,
         Role role,
         Department departement
 ) {}
