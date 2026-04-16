@@ -64,6 +64,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiResponse<>(ex.getMessage(), null));
     }
+    @ExceptionHandler(UnauthorizedAuditAccessException.class)
+    public ResponseEntity<ApiResponse<Object>> handleUnauthorizedAuditAccess(UnauthorizedAuditAccessException ex){
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(InvalidMessageTargetException.class)
+    public ResponseEntity<ApiResponse<Object>> handleInvalidMessageTarget(InvalidMessageTargetException ex){
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
+    @ExceptionHandler(NotificationNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleNotificationNotFound(NotificationNotFoundException ex){
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)

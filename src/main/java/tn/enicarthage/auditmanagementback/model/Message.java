@@ -6,34 +6,43 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "messages")
+@Table(
+    name = "messages",
+    indexes = {
+        @Index(name = "idx_messages_audit_id_id", columnList = "audit_id, id"),
+        @Index(name = "idx_messages_receiver_id", columnList = "receiver_id"),
+        @Index(name = "idx_messages_sender_id", columnList = "sender_id")
+    }
+)
 public class Message {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(columnDefinition = "TEXT")
     private String content;
-    private LocalDate sentAt;
+    @Column(name = "sent_at", columnDefinition = "TIMESTAMP WITHOUT TIME ZONE")
+    private LocalDateTime sentAt;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="audit_id")
     private Audit audit;
 
-    @OneToOne(mappedBy = "message",cascade = CascadeType.ALL)
+    @OneToOne(mappedBy = "message", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private Notification notification;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "receiver_id")
     private User receiver;
 
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sender_id")
     private User sender;
 }

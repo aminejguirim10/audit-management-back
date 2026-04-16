@@ -15,7 +15,13 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "audits")
+@Table(
+    name = "audits",
+    indexes = {
+        @Index(name = "idx_audits_audite_id", columnList = "audite_id"),
+        @Index(name = "idx_audits_auditeur_id", columnList = "auditeur_id")
+    }
+)
 public class Audit {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
