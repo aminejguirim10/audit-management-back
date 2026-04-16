@@ -44,12 +44,26 @@ public class UserService {
         return toDto(user);
     }
 
+    // RECHERCHE PAR EMAIL
+    public FindOneUserDto findByEmail(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
+        return toDto(user);
+    }
+
     // MISE À JOUR
     public FindOneUserDto update(Long id, UpdateUserDto dto) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-        if (dto.name() != null) user.setName(dto.name());
-        if (dto.phoneNumber() != null) user.setPhoneNumber(dto.phoneNumber());
+        applyUpdates(user, dto);
+        return toDto(userRepository.save(user));
+    }
+
+    // MISE À JOUR PAR EMAIL
+    public FindOneUserDto updateByEmail(String email, UpdateUserDto dto) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new UserNotFoundException(email));
+        applyUpdates(user, dto);
         return toDto(userRepository.save(user));
     }
 
@@ -88,8 +102,24 @@ public class UserService {
                 user.getName(),
                 user.getEmail(),
                 user.getPhoneNumber(),
+                user.getProfilePhotoUrl(),
                 user.getRole(),
                 user.getDepartment()
         );
+    }
+
+    private void applyUpdates(User user, UpdateUserDto dto) {
+        if (dto.name() != null) {
+            user.setName(dto.name().trim());
+        }
+
+        if (dto.phoneNumber() != null) {
+            user.setPhoneNumber(dto.phoneNumber().trim());
+        }
+
+        if (dto.profilePhotoUrl() != null) {
+            String photoUrl = dto.profilePhotoUrl().trim();
+            user.setProfilePhotoUrl(photoUrl.isEmpty() ? null : photoUrl);
+        }
     }
 }

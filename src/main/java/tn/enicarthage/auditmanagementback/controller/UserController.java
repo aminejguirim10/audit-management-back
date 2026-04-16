@@ -2,6 +2,7 @@ package tn.enicarthage.auditmanagementback.controller;
 
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 import tn.enicarthage.auditmanagementback.dto.User.FindOneUserDto;
@@ -49,6 +50,15 @@ public class UserController {
         return response;
     }
 
+    // GET /utilisateurs/me
+    @GetMapping("/me")
+    public ApiResponse<FindOneUserDto> findCurrentUser(Authentication authentication) {
+        ApiResponse<FindOneUserDto> response = new ApiResponse<>();
+        response.setData(userService.findByEmail(authentication.getName()));
+        response.setMessage("Profil récupéré avec succès");
+        return response;
+    }
+
     // PUT /utilisateurs/{id}
     @PutMapping("/{id}")
     public ApiResponse<FindOneUserDto> update(
@@ -57,6 +67,17 @@ public class UserController {
         ApiResponse<FindOneUserDto> response = new ApiResponse<>();
         response.setData(userService.update(id, dto));
         response.setMessage("Utilisateur mis à jour avec succès");
+        return response;
+    }
+
+    // PUT /utilisateurs/me
+    @PutMapping("/me")
+    public ApiResponse<FindOneUserDto> updateCurrentUser(
+            Authentication authentication,
+            @RequestBody @Valid UpdateUserDto dto) {
+        ApiResponse<FindOneUserDto> response = new ApiResponse<>();
+        response.setData(userService.updateByEmail(authentication.getName(), dto));
+        response.setMessage("Profil mis à jour avec succès");
         return response;
     }
 
