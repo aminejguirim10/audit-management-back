@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import tn.enicarthage.auditmanagementback.dto.ApiResponse;
 import tn.enicarthage.auditmanagementback.dto.Audit.AddAuditDto;
@@ -23,12 +24,14 @@ import java.util.List;
 public class AuditController {
     private final AuditService auditService;
     @PostMapping
+    @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<Object>> addAudit(@Valid @RequestBody AddAuditDto auditDto){
 
         auditService.addAudit(auditDto);
         return  ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>("Audit créé avec succès",null));
     }
     @PutMapping
+    @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<String>> updateAudit(
             @Valid @RequestBody UpdateAuditDto dto) {
 

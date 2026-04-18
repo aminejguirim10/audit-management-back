@@ -62,7 +62,15 @@ public class SecurityConfig {
 
                     // Admin-only registration routes
                     .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/register-admin").hasRole("ADMIN")
-
+                        // Only ADMIN, AUDITEUR or ETUDIANT can access idea listing and idea detail
+                        .requestMatchers(HttpMethod.GET, "/ideas", "/ideas/*").hasAnyRole("ADMIN", "AUDITEUR", "ETUDIANT")
+                        .requestMatchers(HttpMethod.GET, "/comments/ideas/*").hasAnyRole("ADMIN", "AUDITEUR", "ETUDIANT")
+                        .requestMatchers(HttpMethod.DELETE, "/audits/*").hasAnyRole("ADMIN", "AUDITEUR")
+                        .requestMatchers(HttpMethod.GET, "/audits", "/audits/*").hasAnyRole("ADMIN", "AUDITEUR", "AUDITE")
+                        .requestMatchers(HttpMethod.DELETE, "/questions/*").hasAnyRole("ADMIN", "AUDITEUR")
+                        .requestMatchers(HttpMethod.DELETE, "/options/*").hasAnyRole("ADMIN", "AUDITEUR")
+                        .requestMatchers(HttpMethod.POST, "/reponses").hasRole("AUDITE")
+                        .requestMatchers(HttpMethod.PUT, "/reponses").hasRole("AUDITE")
                         // All other requests require authentication
                         .anyRequest().authenticated()
                 )

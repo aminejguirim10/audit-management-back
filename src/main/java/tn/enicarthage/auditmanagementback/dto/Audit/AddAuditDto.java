@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import tn.enicarthage.auditmanagementback.dto.Question.AddQuestionDto;
 import tn.enicarthage.auditmanagementback.model.AuditStatus;
+import tn.enicarthage.auditmanagementback.model.Audite;
 import tn.enicarthage.auditmanagementback.model.Department;
 
 import java.time.LocalDate;
@@ -18,13 +19,13 @@ public record AddAuditDto(
         Department department,
         @NotNull(message ="Date de debut est requise!")
          LocalDate dateDebut,
-         @NotNull(message ="Date de de est requise!")
+         @NotNull(message ="Date de fin est requise!")
          LocalDate dateFin,
          @NotNull(message = "Type d'audit id est requis!")
          Long typeAuditId,
-         @NotNull(message ="Auditeur est requis!")
-         Long auditeurId,
-         @NotEmpty(message = "Un audit doit contenir au moins une question !")
+        @NotNull(message = "AuditeId est requis!")
+        Long auditeId,
+        @NotEmpty(message = "Un audit doit contenir au moins une question !")
          @Valid
          List<AddQuestionDto> questions
 

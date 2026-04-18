@@ -6,13 +6,11 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.enicarthage.auditmanagementback.dto.Option.AddOptionDto;
 import tn.enicarthage.auditmanagementback.dto.Option.UpdateOptionDto;
 import tn.enicarthage.auditmanagementback.exception.QuestionNotFoundException;
-import tn.enicarthage.auditmanagementback.model.AuditStatus;
-import tn.enicarthage.auditmanagementback.model.Option;
-import tn.enicarthage.auditmanagementback.model.Question;
-import tn.enicarthage.auditmanagementback.model.TypeQuestion;
+import tn.enicarthage.auditmanagementback.model.*;
 import tn.enicarthage.auditmanagementback.repository.OptionRepository;
 import tn.enicarthage.auditmanagementback.repository.QuestionRepository;
-
+import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
+import org.springframework.security.access.AccessDeniedException;
 @Service
 @Transactional
 public class OptionService {
@@ -28,6 +26,7 @@ public class OptionService {
 
         Question question = questionRepository.findById(questionId)
                 .orElseThrow(() -> new QuestionNotFoundException("Question n'existe pas"));
+        verifyQuestionOwnership(question);
         if (question.getType() == TypeQuestion.TRUE_FALSE) {
             throw new RuntimeException("Impossible d'ajouter des options pour une question TRUE_FALSE");
         }
@@ -59,6 +58,7 @@ public class OptionService {
         Option option = optionRepository.findById(dto.optionId())
                 .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
         Question question = option.getQuestion();
+        verifyQuestionOwnership(question);
         if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
             throw new RuntimeException("Impossible de modifier un audit terminé");
         }
@@ -77,6 +77,7 @@ public class OptionService {
                 .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
 
         Question question = option.getQuestion();
+        verifyQuestionOwnership(question);
 
         if (question.getType() == TypeQuestion.TRUE_FALSE) {
             throw new RuntimeException("Impossible de supprimer une option TRUE_FALSE");
@@ -91,5 +92,17 @@ public class OptionService {
 
 
         optionRepository.delete(option);
+    }
+    private void verifyQuestionOwnership(Question question) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser == null) {
+            throw new AccessDeniedException("L'utilisateur n'est pas authentifié");
+        }
+        if (currentUser instanceof Auditeur auditeur) {
+            if (question.getAudit() == null || question.getAudit().getAuditeur() == null
+                    || !question.getAudit().getAuditeur().getId().equals(auditeur.getId())) {
+                throw new AccessDeniedException("Vous ne pouvez modifier que les options des audits qui vous concernent");
+            }
+        }
     }
 }

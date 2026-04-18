@@ -10,6 +10,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AuditRepository extends JpaRepository<Audit, Long> {
+  List<Audit> findByAuditeurId(Long auditeurId);
+  List<Audit> findByAuditeId(Long auditeId);
+
 	@EntityGraph(attributePaths = {"type", "audite", "auditeur"})
 	Optional<Audit> findById(Long id);
 

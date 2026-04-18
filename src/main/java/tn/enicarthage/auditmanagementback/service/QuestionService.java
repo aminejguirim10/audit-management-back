@@ -1,6 +1,7 @@
 package tn.enicarthage.auditmanagementback.service;
 
 import jakarta.validation.Valid;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.enicarthage.auditmanagementback.dto.Option.AddOptionDto;
@@ -9,13 +10,11 @@ import tn.enicarthage.auditmanagementback.dto.Question.UpdateQuestionDto;
 import tn.enicarthage.auditmanagementback.exception.AuditNotFoundException;
 import tn.enicarthage.auditmanagementback.exception.OptionNotNullException;
 import tn.enicarthage.auditmanagementback.exception.QuestionNotFoundException;
-import tn.enicarthage.auditmanagementback.model.Audit;
-import tn.enicarthage.auditmanagementback.model.AuditStatus;
-import tn.enicarthage.auditmanagementback.model.Question;
-import tn.enicarthage.auditmanagementback.model.TypeQuestion;
+import tn.enicarthage.auditmanagementback.model.*;
 import tn.enicarthage.auditmanagementback.repository.AuditRepository;
 import tn.enicarthage.auditmanagementback.repository.OptionRepository;
 import tn.enicarthage.auditmanagementback.repository.QuestionRepository;
+import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
 
 @Service
 @Transactional
@@ -40,6 +39,7 @@ public class QuestionService {
         if (audit.getStatus() == AuditStatus.TERMINEE) {
             throw new RuntimeException("Impossible de modifier un audit terminé");
         }
+        verifyAuditOwnership(audit);
         createQuestion(dto, audit);
     }
 
@@ -76,6 +76,7 @@ public class QuestionService {
         if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
             throw new RuntimeException("Impossible de modifier un audit terminé");
         }
+        verifyQuestionOwnership(question);
 
         question.setTitle(dto.title());
 
@@ -104,7 +105,31 @@ public class QuestionService {
         if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
             throw new RuntimeException("Impossible de supprimer une question d'un audit terminé");
         }
-
+        verifyQuestionOwnership(question);
         questionRepository.delete(question);
+    }
+    private void verifyAuditOwnership(Audit audit) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser == null) {
+            throw new AccessDeniedException("L'utilisateur n'est pas authentifié");
+        }
+        if (currentUser instanceof Auditeur auditeur) {
+            if (audit.getAuditeur() == null || !audit.getAuditeur().getId().equals(auditeur.getId())) {
+                throw new AccessDeniedException("Vous ne pouvez modifier que les audits qui vous concernent");
+            }
+        }
+    }
+
+    private void verifyQuestionOwnership(Question question) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        if (currentUser == null) {
+            throw new AccessDeniedException("L'utilisateur n'est pas authentifié");
+        }
+        if (currentUser instanceof Auditeur auditeur) {
+            if (question.getAudit() == null || question.getAudit().getAuditeur() == null
+                    || !question.getAudit().getAuditeur().getId().equals(auditeur.getId())) {
+                throw new AccessDeniedException("Vous ne pouvez modifier que les questions des audits qui vous concernent");
+            }
+        }
     }
 }

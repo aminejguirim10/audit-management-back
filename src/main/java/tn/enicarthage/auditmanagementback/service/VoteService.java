@@ -30,7 +30,14 @@ public class VoteService {
     }
     public void toggleVote(AddVoteDto dto) {
 
-        Etudiant etudiant = resolveStudent();
+        User user = SecurityUtils.getCurrentUser();
+        if (user == null) {
+            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
+        }
+        if (!(user instanceof Etudiant)) {
+            throw new AccessDeniedException("Seul un étudiant authentifié peut créer une idée");
+        }
+        Etudiant etudiant = (Etudiant) user;
 
         Idea idea = ideaRepository.findById(dto.ideaId())
                 .orElseThrow(() -> new IdeaNotFoundException("Idée n'existe pas"));
@@ -50,17 +57,5 @@ public class VoteService {
             voteRepository.save(vote);
         }
     }
-    private Etudiant resolveStudent() {
-        if (!SecurityUtils.isAuthenticated()) {
-            throw new AuthenticationCredentialsNotFoundException("L'utilisateur n'est pas authentifié");
-        }
 
-        User currentUser = SecurityUtils.getCurrentUser();
-        if (currentUser instanceof Etudiant currentEtudiant) {
-            return etudiantRepository.findById(currentEtudiant.getId())
-                    .orElseThrow(() -> new StudentNotFoundException("Etudiant authentifié introuvable"));
-        }
-
-        throw new AccessDeniedException("Seul un étudiant authentifié peut voter");
-    }
 }
