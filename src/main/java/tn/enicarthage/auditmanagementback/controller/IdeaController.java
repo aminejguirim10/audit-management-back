@@ -44,6 +44,12 @@ public class IdeaController {
 
         return ResponseEntity.ok(ideas);
     }
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('ETUDIANT')")
+    public ResponseEntity<List<FindOneIdeaDto>> getMyIdeas() {
+        List<FindOneIdeaDto> ideas = ideaService.getIdeasByCurrentStudent();
+        return ResponseEntity.ok(ideas);
+    }
     @PutMapping("/status")
     @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<Void>> updateIdeaStatus(

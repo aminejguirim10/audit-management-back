@@ -27,12 +27,14 @@ import java.util.stream.Collectors;
 @Transactional
 public class AuditService {
     private final AuditRepository auditRepository;
+    private final AuditeRepository auditeRepository;
     private final AuditeurRepository auditeurRepository;
     private final TypeAuditRepository typeAuditRepository;
     private final QuestionService questionService;
     private final ReponseRepository reponseRepository;
     public AuditService(AuditRepository auditRepository, AuditeRepository auditeRepository, AuditeurRepository auditeurRepository, TypeAuditRepository typeAuditRepository, QuestionService questionService, ReponseRepository reponseRepository) {
         this.auditRepository = auditRepository;
+        this.auditeRepository = auditeRepository;
         this.auditeurRepository = auditeurRepository;
         this.typeAuditRepository = typeAuditRepository;
         this.questionService = questionService;
@@ -49,6 +51,8 @@ public class AuditService {
             throw new AccessDeniedException("Seul un auditeur authentifié peut créer un audit");
         }
         Auditeur auditeur = (Auditeur) user;
+        Audite audite = auditeRepository.findById(auditDto.auditeId())
+                .orElseThrow(() -> new AuditeNotFoundException("Audite n'existe pas"));
         TypeAudit typeAudit = typeAuditRepository.findById(auditDto.typeAuditId())
                 .orElseThrow(() -> new TypeAuditNotFoundException(auditDto.typeAuditId()));
         LocalDate today = LocalDate.now();
@@ -78,6 +82,7 @@ public class AuditService {
                     .dateFin(auditDto.dateFin())
                     .status(status)
                     .auditeur(auditeur)
+                    .audite(audite)
                     .type(typeAudit)
                     .build();
 
@@ -251,7 +256,7 @@ public class AuditService {
             throw new RuntimeException("Impossible de supprimer un audit en cours");
         }
         if (audit.getStatus() == AuditStatus.TERMINEE) {
-            throw new RuntimeException("Impossible de supprimer un audit en terminé");
+            throw new RuntimeException("Impossible de supprimer un audit terminé");
         }
 
         auditRepository.delete(audit);

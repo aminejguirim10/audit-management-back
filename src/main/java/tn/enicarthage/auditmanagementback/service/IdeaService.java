@@ -52,6 +52,14 @@ public class IdeaService {
 
         return mapToDto(idea);
     }
+    public List<FindOneIdeaDto> getIdeasByCurrentStudent() {
+        User user = SecurityUtils.getCurrentUser();
+        Etudiant etudiant = (Etudiant) user;
+        return ideaRepository.findByEtudiant(etudiant)
+                .stream()
+                .map(this::mapToDto)
+                .toList();
+    }
 
 
     //Mapping Entity → DTO
