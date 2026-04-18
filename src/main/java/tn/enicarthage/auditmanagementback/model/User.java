@@ -18,7 +18,12 @@ import java.util.List;
 @AllArgsConstructor
 @SuperBuilder
 @Inheritance(strategy = InheritanceType.JOINED)
-@Table(name = "users")
+@Table(
+    name = "users",
+    indexes = {
+        @Index(name = "idx_users_email", columnList = "email")
+    }
+)
 public class User implements UserDetails {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,6 +33,7 @@ public class User implements UserDetails {
     private String email;
     private String password;
     private String phoneNumber;
+    private String profilePhotoUrl;
 
     @Enumerated(EnumType.STRING)
     private Role role;
