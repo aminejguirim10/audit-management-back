@@ -1,48 +1,57 @@
 package tn.enicarthage.auditmanagementback.security.service;
 
+import jakarta.mail.MessagingException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.MailException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import tn.enicarthage.auditmanagementback.security.exception.PasswordResetEmailSendException;
+import tn.enicarthage.auditmanagementback.security.service.email.EmailTemplate;
+import tn.enicarthage.auditmanagementback.security.service.email.TemplateEmailService;
+
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class PasswordResetEmailService {
 
-    private final JavaMailSender mailSender;
-
-    @Value("${application.mail.from:${spring.mail.usernameZZ}}")
-    private String fromEmail;
+    private final TemplateEmailService templateEmailService;
 
     @Value("${application.security.password-reset.token-expiration-minutes:15}")
     private long resetTokenExpirationMinutes;
 
+    @Value("${application.mail.brand-name:Audit Management}")
+    private String brandName;
+
     public void sendPasswordResetEmail(String recipientEmail, String recipientName, String resetLink) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(fromEmail);
-        message.setTo(recipientEmail);
-        message.setSubject("Demande de réinitialisation de mot de passe");
-        message.setText(buildEmailBody(recipientName, resetLink));
+        String safeName = (recipientName == null || recipientName.isBlank()) ? "Utilisateur" : recipientName;
+
+        Map<String, Object> templateVariables = Map.of(
+                "recipientName", safeName,
+                "resetLink", resetLink,
+                "expirationMinutes", resetTokenExpirationMinutes,
+                "brandName", brandName
+        );
 
         try {
-            mailSender.send(message);
-        } catch (MailException ex) {
-            throw new PasswordResetEmailSendException("Échec de l'envoi de l'email de réinitialisation", ex);
+            templateEmailService.sendHtmlEmail(
+                    recipientEmail,
+                    EmailTemplate.PASSWORD_RESET,
+                    templateVariables,
+                    buildPlainTextFallback(safeName, resetLink)
+            );
+        } catch (MessagingException | RuntimeException ex) {
+            throw new PasswordResetEmailSendException("Echec de l'envoi de l'email de reinitialisation", ex);
         }
     }
 
-    private String buildEmailBody(String recipientName, String resetLink) {
-        String safeName = (recipientName == null || recipientName.isBlank()) ? "Utilisateur" : recipientName;
-        return "Bonjour " + safeName + ",\n\n"
-                + "Nous avons reçu une demande de réinitialisation de votre mot de passe.\n"
-                + "Utilisez le lien ci-dessous pour définir un nouveau mot de passe :\n"
+    private String buildPlainTextFallback(String recipientName, String resetLink) {
+        return "Bonjour " + recipientName + ",\n\n"
+                + "Nous avons recu une demande de reinitialisation de votre mot de passe.\n"
+                + "Utilisez le lien ci-dessous pour definir un nouveau mot de passe :\n"
                 + resetLink + "\n\n"
                 + "Ce lien expirera dans " + resetTokenExpirationMinutes + " minutes.\n"
-                + "Si vous n'avez pas effectué cette demande, veuillez ignorer cet email.\n\n"
+                + "Si vous n'avez pas effectue cette demande, ignorez cet email.\n"
                 + "Cordialement,\n"
-                + "L'équipe Audit Management";
+                + "L'equipe " + brandName;
     }
 }
