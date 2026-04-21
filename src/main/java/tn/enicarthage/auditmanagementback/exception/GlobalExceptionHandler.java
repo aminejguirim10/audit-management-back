@@ -49,6 +49,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiResponse<>(ex.getMessage(), null));
     }
+    @ExceptionHandler(DateException.class)
+    public ResponseEntity<ApiResponse<Object>> handleDateForbidden(DateException ex){
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(new ApiResponse<>(ex.getMessage(), null));
+    }
     @ExceptionHandler(AuditNotFoundException.class)
     public ResponseEntity<ApiResponse<Object>> handleAuditNotFound(AuditNotFoundException ex){
         return ResponseEntity.status(HttpStatus.NOT_FOUND)

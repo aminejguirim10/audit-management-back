@@ -50,7 +50,7 @@ public class Audit {
     @OneToMany(mappedBy="audit",cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Question> questions;
 
-    @OneToMany(mappedBy = "audit")
+    @OneToMany(mappedBy = "audit",cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Message> messages;
 
     @ManyToOne
