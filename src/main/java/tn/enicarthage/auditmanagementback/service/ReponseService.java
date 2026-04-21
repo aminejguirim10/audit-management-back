@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.enicarthage.auditmanagementback.dto.Reponse.AddReponseDto;
 import tn.enicarthage.auditmanagementback.dto.Reponse.UpdateReponseDto;
 import tn.enicarthage.auditmanagementback.exception.AuditeNotFoundException;
+import tn.enicarthage.auditmanagementback.exception.DateException;
 import tn.enicarthage.auditmanagementback.exception.QuestionNotFoundException;
 import tn.enicarthage.auditmanagementback.model.*;
 import tn.enicarthage.auditmanagementback.repository.*;
@@ -51,7 +52,10 @@ public class ReponseService {
         Audite audite = (Audite) user;
 
         if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
-            throw new RuntimeException("L'audit est terminé !");
+            throw new DateException("L'audit est terminé !");
+        }
+        if (question.getAudit().getStatus() == AuditStatus.PLANIFIE) {
+            throw new DateException("L'audit n'a pas encore commencé !");
         }
         if (question.getAudit().getAudite() == null || !question.getAudit().getAudite().getId().equals(audite.getId())) {
             throw new AccessDeniedException("Vous ne pouvez répondre qu'aux audits qui vous sont dédiés");
@@ -62,7 +66,7 @@ public class ReponseService {
         }
 
         int totalOptions = question.getOptions().size();
-        int threshold = (int) Math.ceil(totalOptions / 2.0);
+        int threshold = (totalOptions / 2) + 1;
 
         int score = option.getSortOrder() >= threshold ? 1 : 0;
 
@@ -110,17 +114,24 @@ public class ReponseService {
         if (reponse.getAudite() == null || !reponse.getAudite().getId().equals(audite.getId())) {
             throw new AccessDeniedException("Vous ne pouvez modifier que vos propres réponses");
         }
+
         Option option = optionRepository.findById(dto.optionId())
                 .orElseThrow(() -> new RuntimeException("Option n'existe pas"));
 
         Question question = reponse.getQuestion();
 
+        if (question.getAudit().getStatus() == AuditStatus.TERMINEE) {
+            throw new DateException("Audit terminé, modification interdite");
+        }
+
+
         if (!option.getQuestion().getId().equals(question.getId())) {
             throw new RuntimeException("Option ne correspond pas à la question");
         }
 
+
         int totalOptions = question.getOptions().size();
-        int threshold = (int) Math.ceil(totalOptions / 2.0);
+        int threshold = (totalOptions / 2) + 1;
 
         int score = option.getSortOrder() >= threshold ? 1 : 0;
 

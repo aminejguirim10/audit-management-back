@@ -8,6 +8,7 @@ import tn.enicarthage.auditmanagementback.dto.Option.AddOptionDto;
 import tn.enicarthage.auditmanagementback.dto.Question.AddQuestionDto;
 import tn.enicarthage.auditmanagementback.dto.Question.UpdateQuestionDto;
 import tn.enicarthage.auditmanagementback.exception.AuditNotFoundException;
+import tn.enicarthage.auditmanagementback.exception.DateException;
 import tn.enicarthage.auditmanagementback.exception.OptionNotNullException;
 import tn.enicarthage.auditmanagementback.exception.QuestionNotFoundException;
 import tn.enicarthage.auditmanagementback.model.*;
@@ -37,7 +38,7 @@ public class QuestionService {
         Audit audit = auditRepository.findById(auditId)
                 .orElseThrow(() -> new AuditNotFoundException("Audit n'existe pas"));
         if (audit.getStatus() == AuditStatus.TERMINEE) {
-            throw new RuntimeException("Impossible de modifier un audit terminé");
+            throw new DateException("Impossible de modifier un audit terminé");
         }
         verifyAuditOwnership(audit);
         createQuestion(dto, audit);

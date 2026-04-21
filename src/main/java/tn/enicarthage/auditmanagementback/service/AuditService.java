@@ -58,7 +58,7 @@ public class AuditService {
         LocalDate today = LocalDate.now();
 
         if (auditDto.dateDebut().isAfter(auditDto.dateFin())) {
-            throw new RuntimeException("dateDebut doit être avant dateFin");
+            throw new DateException("DateDebut doit être avant dateFin");
         }
 
         AuditStatus status;
@@ -72,7 +72,7 @@ public class AuditService {
         ) {
             status = AuditStatus.EN_COURS;
         } else {
-            throw new RuntimeException("L'audit est déjà terminé (dateFin dépassée)");
+            throw new DateException("L'audit est déjà terminé (dateFin dépassée)");
         }
 
             Audit audit = Audit.builder()
@@ -105,11 +105,11 @@ public class AuditService {
             TypeAudit typeAudit = typeAuditRepository.findById(dto.typeAuditId())
                 .orElseThrow(() -> new TypeAuditNotFoundException(dto.typeAuditId()));
         if (audit.getStatus() == AuditStatus.TERMINEE) {
-            throw new RuntimeException("Impossible de modifier un audit terminé");
+            throw new DateException("Impossible de modifier un audit terminé");
         }
 
         if (dto.dateDebut().isAfter(dto.dateFin())) {
-            throw new RuntimeException("dateDebut doit être avant dateFin");
+            throw new DateException("DateDebut doit être avant dateFin");
         }
 
         LocalDate today = LocalDate.now();
@@ -125,7 +125,7 @@ public class AuditService {
         ) {
             status = AuditStatus.EN_COURS;
         } else {
-            throw new RuntimeException("Audit déjà terminé, modification interdite");
+            throw new DateException("Audit déjà terminé, modification interdite");
         }
 
         audit.setTitle(dto.title());
@@ -170,6 +170,7 @@ public class AuditService {
                                             o.getSortOrder()
                                     ))
                                     .toList(),
+                            r != null ? r.getId() : null,
                             r != null ? r.getOptionChoisie().getId() : null,
                             r != null ? r.getScore() : null
                     );
@@ -183,6 +184,8 @@ public class AuditService {
                 audit.getStatus(),
                 audit.getAudite().getName(),
                 audit.getAuditeur().getName(),
+                audit.getDateDebut(),
+                audit.getDateFin(),
                 audit.getScoreTotal(),
                 audit.getResult(),
                 questions
@@ -319,10 +322,10 @@ public class AuditService {
         verifyAuditAccess(audit);
 
         if (audit.getStatus() == AuditStatus.EN_COURS) {
-            throw new RuntimeException("Impossible de supprimer un audit en cours");
+            throw new DateException("Impossible de supprimer un audit en cours");
         }
         if (audit.getStatus() == AuditStatus.TERMINEE) {
-            throw new RuntimeException("Impossible de supprimer un audit terminé");
+            throw new DateException("Impossible de supprimer un audit terminé");
         }
 
         auditRepository.delete(audit);
