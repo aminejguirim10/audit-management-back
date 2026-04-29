@@ -1,6 +1,7 @@
 package tn.enicarthage.auditmanagementback.config;
 
 import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.ExternalDocumentation;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
 import io.swagger.v3.oas.models.info.Info;
@@ -21,7 +22,10 @@ public class OpenApiConfig {
                         .title("Audit Management API")
                         .version("1.0")
                         .description("Documentation de l'API pour l'application de gestion des audits.")
-                        .contact(new Contact().name("Equipe Audit").email("contact@audit.com")))
+                        .contact(new Contact().name("Equipe Audit").email("mohamedamine.jguirim@enicar.ucar.tn")))
+                .externalDocs(new ExternalDocumentation()
+                        .description("Swagger UI local")
+                        .url("http://localhost:8081/swagger-ui/index.html"))
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new Components()
                         .addSecuritySchemes(securitySchemeName, new SecurityScheme()
