@@ -1,5 +1,7 @@
 package tn.enicarthage.auditmanagementback.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -17,11 +19,13 @@ import java.util.List;
 @RestController
 @RequestMapping("/utilisateurs")
 @AllArgsConstructor
+@Tag(name = "Utilisateurs", description = "Endpoints pour consulter et gérer les utilisateurs")
 public class UserController {
 
     private final UserService userService;
 
     // GET /utilisateurs?role=AUDITEUR&departement=INFORMATIQUE
+    @Operation(summary = "Lister les utilisateurs", description = "Retourne les utilisateurs avec un filtrage optionnel par rôle et département.")
     @GetMapping
     public ApiResponse<List<FindOneUserDto>> findAll(
             @RequestParam(required = false) Role role,
@@ -33,6 +37,7 @@ public class UserController {
     }
 
     // GET /utilisateurs/statistiques
+    @Operation(summary = "Consulter les statistiques utilisateurs", description = "Retourne les totaux par rôle et par département.")
     @GetMapping("/statistiques")
     public ApiResponse<UserStatistiquesDto> getStatistiques() {
         ApiResponse<UserStatistiquesDto> response = new ApiResponse<>();
@@ -42,6 +47,7 @@ public class UserController {
     }
 
     // GET /utilisateurs/{id}
+    @Operation(summary = "Consulter un utilisateur", description = "Retourne les informations détaillées d'un utilisateur par identifiant.")
     @GetMapping("/{id}")
     public ApiResponse<FindOneUserDto> findById(@PathVariable Long id) {
         ApiResponse<FindOneUserDto> response = new ApiResponse<>();
@@ -51,6 +57,7 @@ public class UserController {
     }
 
     // GET /utilisateurs/me
+    @Operation(summary = "Consulter mon profil", description = "Retourne le profil de l'utilisateur connecté.")
     @GetMapping("/me")
     public ApiResponse<FindOneUserDto> findCurrentUser(Authentication authentication) {
         ApiResponse<FindOneUserDto> response = new ApiResponse<>();
@@ -60,6 +67,7 @@ public class UserController {
     }
 
     // PUT /utilisateurs/{id}
+    @Operation(summary = "Modifier un utilisateur", description = "Met à jour les informations d'un utilisateur identifié par son id.")
     @PutMapping("/{id}")
     public ApiResponse<FindOneUserDto> update(
             @PathVariable Long id,
@@ -71,6 +79,7 @@ public class UserController {
     }
 
     // PUT /utilisateurs/me
+    @Operation(summary = "Mettre à jour mon profil", description = "Met à jour le profil de l'utilisateur connecté.")
     @PutMapping("/me")
     public ApiResponse<FindOneUserDto> updateCurrentUser(
             Authentication authentication,
@@ -82,6 +91,7 @@ public class UserController {
     }
 
     // DELETE /utilisateurs/{id}
+    @Operation(summary = "Supprimer un utilisateur", description = "Supprime un utilisateur à partir de son identifiant.")
     @DeleteMapping("/{id}")
     public ApiResponse<Void> delete(@PathVariable Long id) {
         ApiResponse<Void> response = new ApiResponse<>();

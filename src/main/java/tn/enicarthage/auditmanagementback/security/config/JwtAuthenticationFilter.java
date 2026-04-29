@@ -41,7 +41,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || "/auth/refresh-token".equals(path)
                 || "/auth/forgot-password".equals(path)
             || "/auth/reset-password".equals(path)
-            || path.startsWith("/chat-socket");
+            || path.startsWith("/chat-socket")
+            || path.startsWith("/v3/api-docs")
+            || path.startsWith("/swagger-ui")
+            || path.startsWith("/swagger-resources")
+            || path.startsWith("/webjars/");
     }
 
     @Override

@@ -1,5 +1,7 @@
 package tn.enicarthage.auditmanagementback.security.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,7 @@ import tn.enicarthage.auditmanagementback.security.service.AuthenticationService
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
+@Tag(name = "Authentification", description = "Endpoints pour l'inscription, la connexion, le rafraîchissement de jeton et la réinitialisation du mot de passe")
 public class AuthenticationController {
 
     private final AuthenticationService authenticationService;
@@ -29,6 +32,7 @@ public class AuthenticationController {
     /*
      * Register a new user (ADMIN-only endpoint).
      */
+        @Operation(summary = "Enregistrer un utilisateur", description = "Crée un nouvel utilisateur avec le rôle fourni dans la requête et renvoie les jetons JWT générés.")
     @PostMapping("/register")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> register(
@@ -44,6 +48,7 @@ public class AuthenticationController {
      * Register a new admin user.
      * Note: In production, this should be protected or removed.
      */
+    @Operation(summary = "Enregistrer un administrateur", description = "Crée un compte administrateur et renvoie les jetons JWT générés. Endpoint réservé à l'administration initiale.")
     @PostMapping("/register-admin")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> registerAdmin(
@@ -58,6 +63,7 @@ public class AuthenticationController {
     /*
      * Authenticate user and return JWT tokens.
      */
+    @Operation(summary = "Se connecter", description = "Authentifie un utilisateur avec son email et son mot de passe, puis retourne un access token et un refresh token.")
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> authenticate(
             @Valid @RequestBody AuthenticationRequest request
@@ -69,6 +75,7 @@ public class AuthenticationController {
     /*
      * Refresh access token using refresh token.
      */
+    @Operation(summary = "Rafraîchir le token d'accès", description = "Échange un refresh token valide contre un nouvel access token, sans modifier le refresh token.")
     @PostMapping("/refresh-token")
     public ResponseEntity<ApiResponse<AuthenticationResponse>> refreshToken(
             @RequestHeader("X-Refresh-Token") String refreshToken
@@ -78,6 +85,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/forgot-password")
+        @Operation(summary = "Demander une réinitialisation du mot de passe", description = "Génère un token de réinitialisation et envoie un lien sécurisé à l'adresse email de l'utilisateur.")
     public ResponseEntity<ApiResponse<Object>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request
     ) {
@@ -86,6 +94,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/reset-password")
+        @Operation(summary = "Réinitialiser le mot de passe", description = "Vérifie le token de réinitialisation puis met à jour le mot de passe après validation de la confirmation.")
     public ResponseEntity<ApiResponse<Object>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request
     ) {

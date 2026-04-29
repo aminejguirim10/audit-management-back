@@ -1,5 +1,7 @@
 package tn.enicarthage.auditmanagementback.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,6 +13,7 @@ import tn.enicarthage.auditmanagementback.service.OptionService;
 
 @RestController
 @RequestMapping("options")
+@Tag(name = "Options", description = "Endpoints de gestion des options de questions")
 public class OptionController {
     private final OptionService optionService;
 
@@ -18,6 +21,7 @@ public class OptionController {
         this.optionService = optionService;
     }
 
+    @Operation(summary = "Ajouter une option à une question", description = "Ajoute une option à une question non TRUE_FALSE d'un audit contrôlé par l'auditeur connecté.")
     @PostMapping("/question/{questionId}")
     @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<String>> addOption(
@@ -30,6 +34,8 @@ public class OptionController {
                 new ApiResponse<>("Option ajoutée", null)
         );
     }
+
+    @Operation(summary = "Modifier une option", description = "Met à jour le libellé d'une option liée à une question gérée par l'auditeur connecté.")
     @PutMapping
     @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<String>> updateOption(
@@ -41,6 +47,8 @@ public class OptionController {
                 new ApiResponse<>("Option modifiée avec succès", null)
         );
     }
+
+    @Operation(summary = "Supprimer une option", description = "Supprime une option d'une questiont.")
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<String>> deleteOption(@PathVariable Long id) {
 
