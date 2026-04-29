@@ -1,5 +1,7 @@
 package tn.enicarthage.auditmanagementback.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,10 +25,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/messages")
 @AllArgsConstructor
+@Tag(name = "Messages", description = "Endpoints de consultation et d'envoi des messages d'audit")
 public class MessageController {
 
     private final MessageService messageService;
 
+    @Operation(summary = "Envoyer un message d'audit", description = "Envoie un message dans la conversation d'un audit après vérification de la participation de l'utilisateur connecté.")
     @PostMapping("/audits/{auditId}")
     public ResponseEntity<ApiResponse<MessageResponseDto>> sendMessage(
             @PathVariable Long auditId,
@@ -40,6 +44,7 @@ public class MessageController {
                 .body(new ApiResponse<>("Message envoye avec succes", savedMessage));
     }
 
+    @Operation(summary = "Lister les messages d'un audit", description = "Retourne les messages récents d'un audit pour un participant autorisé, avec une limite de résultats bornée.")
     @GetMapping("/audits/{auditId}")
     public ResponseEntity<ApiResponse<List<MessageResponseDto>>> getMessagesByAudit(
             @PathVariable Long auditId,
@@ -51,6 +56,7 @@ public class MessageController {
 
         return ResponseEntity.ok(new ApiResponse<>("Messages recuperes avec succes", messages));
     }
+
 
     private String extractCurrentUserEmail(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated() || authentication.getName() == null) {

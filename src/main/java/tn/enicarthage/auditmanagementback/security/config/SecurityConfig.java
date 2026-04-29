@@ -41,7 +41,16 @@ public class SecurityConfig {
             "/auth/refresh-token",
             "/auth/forgot-password",
             "/auth/reset-password",
-            "/chat-socket/**"
+            "/chat-socket/**",
+            "/v3/api-docs",
+            "/v3/api-docs/**",
+            "/swagger-resources",
+            "/swagger-resources/**",
+            "/configuration/ui",
+            "/configuration/security",
+            "/swagger-ui/**",
+            "/webjars/**",
+            "/swagger-ui.html"
     };
 
     /*

@@ -1,5 +1,7 @@
 package tn.enicarthage.auditmanagementback.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,8 +15,11 @@ import tn.enicarthage.auditmanagementback.service.VoteService;
 
 @RestController
 @AllArgsConstructor
+@Tag(name = "Votes", description = "Endpoint pour voter ou retirer son vote sur une idée")
 public class VoteController {
     private final VoteService voteService;
+
+    @Operation(summary = "Basculer un vote", description = "Ajoute le vote de l'étudiant connecté sur une idée, ou le retire s'il existe déjà.")
     @PostMapping("/votes/toggle")
     @PreAuthorize("hasRole('ETUDIANT')")
     public ResponseEntity<ApiResponse<Void>> toggleVote(

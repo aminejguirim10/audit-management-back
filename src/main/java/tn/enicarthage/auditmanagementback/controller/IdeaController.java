@@ -1,5 +1,7 @@
 package tn.enicarthage.auditmanagementback.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -17,8 +19,11 @@ import java.util.List;
 @RestController
 @RequestMapping("/ideas")
 @AllArgsConstructor
+@Tag(name = "Idées", description = "Endpoints pour la création, la consultation et la mise à jour des idées")
 public class IdeaController {
     private final IdeaService ideaService;
+
+    @Operation(summary = "Créer une idée", description = "Permet à un étudiant authentifié de déposer une idée initialisée avec le statut ENCOURS.")
     @PostMapping
     @PreAuthorize("hasRole('ETUDIANT')")
     public ResponseEntity<ApiResponse<Object>> addIdea(@Valid @RequestBody AddIdeaDto ideaDto){
@@ -27,6 +32,8 @@ public class IdeaController {
         ideaService.addIdea(ideaDto);
         return  ResponseEntity.status(HttpStatus.CREATED).body(new ApiResponse<>("Idée créée avec succès",null));
     }
+
+    @Operation(summary = "Consulter une idée", description = "Retourne le détail d'une idée avec ses votes, ses commentaires et son auteur.")
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<FindOneIdeaDto>> getIdeaById(
             @PathVariable Long id) {
@@ -37,6 +44,8 @@ public class IdeaController {
                 new ApiResponse<>("Idée récupérée avec succès", idea)
         );
     }
+
+    @Operation(summary = "Lister toutes les idées", description = "Retourne l'ensemble des idées avec leur représentation consolidée.")
     @GetMapping
     public ResponseEntity<List<FindOneIdeaDto>> getIdeas() {
 
@@ -44,12 +53,16 @@ public class IdeaController {
 
         return ResponseEntity.ok(ideas);
     }
+
+    @Operation(summary = "Lister mes idées", description = "Retourne uniquement les idées créées par l'étudiant connecté.")
     @GetMapping("/mine")
     @PreAuthorize("hasRole('ETUDIANT')")
     public ResponseEntity<List<FindOneIdeaDto>> getMyIdeas() {
         List<FindOneIdeaDto> ideas = ideaService.getIdeasByCurrentStudent();
         return ResponseEntity.ok(ideas);
     }
+
+    @Operation(summary = "Mettre à jour le statut d'une idée", description = "Permet à un auditeur du même département, ou à un administrateur, de faire évoluer le statut d'une idée.")
     @PutMapping("/status")
     @PreAuthorize("hasRole('AUDITEUR')")
     public ResponseEntity<ApiResponse<Void>> updateIdeaStatus(
