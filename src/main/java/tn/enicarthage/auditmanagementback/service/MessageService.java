@@ -32,7 +32,6 @@ public class MessageService {
 
     private final MessageRepository messageRepository;
     private final NotificationRepository notificationRepository;
-    private final NotificationService notificationService;
     private final AuditRepository auditRepository;
     private final UserRepository userRepository;
     private final SimpMessagingTemplate messagingTemplate;
@@ -40,14 +39,12 @@ public class MessageService {
     public MessageService(
             MessageRepository messageRepository,
             NotificationRepository notificationRepository,
-            NotificationService notificationService,
             AuditRepository auditRepository,
             UserRepository userRepository,
             SimpMessagingTemplate messagingTemplate
     ) {
         this.messageRepository = messageRepository;
         this.notificationRepository = notificationRepository;
-        this.notificationService = notificationService;
         this.auditRepository = auditRepository;
         this.userRepository = userRepository;
         this.messagingTemplate = messagingTemplate;
@@ -77,10 +74,6 @@ public class MessageService {
         MessageResponseDto messageDto = toMessageResponseDto(savedMessage);
 
         messagingTemplate.convertAndSend("/topic/chat/audit/" + auditId, messageDto);
-
-        if (notificationService.isUserViewingAudit(receiver.getId(), auditId)) {
-            return messageDto;
-        }
 
         Notification notification = Notification.builder()
                 .content(buildNotificationContent(savedMessage))
