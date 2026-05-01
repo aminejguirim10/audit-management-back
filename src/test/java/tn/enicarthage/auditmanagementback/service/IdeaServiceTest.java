@@ -108,6 +108,7 @@ class IdeaServiceTest {
         FindOneIdeaDto result = ideaService.getIdeaById(1L);
 
         assertEquals(new FindOneIdeaDto(
+            1L,
             "Gestion des salles de cours",
             "Reservation des salles et laboratoires",
                 CategoryIdea.ACADEMIQUE,
