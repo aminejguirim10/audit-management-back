@@ -68,7 +68,7 @@ public class ReponseService {
         int totalOptions = question.getOptions().size();
         int threshold = (totalOptions / 2) + 1;
 
-        int score = option.getSortOrder() >= threshold ? 1 : 0;
+        int score = option.getSortOrder() < threshold ? 1 : 0;
 
         Reponse reponse = Reponse.builder()
                 .question(question)
@@ -133,7 +133,7 @@ public class ReponseService {
         int totalOptions = question.getOptions().size();
         int threshold = (totalOptions / 2) + 1;
 
-        int score = option.getSortOrder() >= threshold ? 1 : 0;
+        int score = option.getSortOrder() < threshold ? 1 : 0;
 
         reponse.setOptionChoisie(option);
         reponse.setScore(score);

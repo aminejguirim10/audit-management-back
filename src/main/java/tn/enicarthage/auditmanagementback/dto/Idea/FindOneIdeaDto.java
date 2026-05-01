@@ -9,7 +9,7 @@ import tn.enicarthage.auditmanagementback.model.IdeaStatus;
 import java.util.List;
 
 public record  FindOneIdeaDto (
-
+    Long id,
     String title,
     String description,
     CategoryIdea category,
