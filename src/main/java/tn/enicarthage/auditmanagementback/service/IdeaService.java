@@ -66,6 +66,7 @@ public class IdeaService {
     private FindOneIdeaDto mapToDto(Idea idea) {
 
         return new FindOneIdeaDto(
+                idea.getId(),
                 idea.getTitle(),
                 idea.getDescription(),
                 idea.getCategory(),
