@@ -64,6 +64,12 @@ public class IdeaService {
 
     //Mapping Entity → DTO
     private FindOneIdeaDto mapToDto(Idea idea) {
+        User currentUser = SecurityUtils.getCurrentUser();
+        boolean isVoted = false;
+        if (currentUser instanceof Etudiant etudiant) {
+            isVoted = idea.getVotes() != null && idea.getVotes().stream()
+                    .anyMatch(v -> v.getEtudiant().getId().equals(etudiant.getId()));
+        }
 
         return new FindOneIdeaDto(
                 idea.getId(),
@@ -82,7 +88,8 @@ public class IdeaService {
                                 ))
                                 .toList()
                         : List.of(),
-                idea.getEtudiant() != null ? idea.getEtudiant().getName() : null
+                idea.getEtudiant() != null ? idea.getEtudiant().getName() : null,
+                isVoted
         );
     }
     public List<FindOneIdeaDto> getIdeas() {

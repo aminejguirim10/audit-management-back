@@ -17,5 +17,6 @@ public record  FindOneIdeaDto (
     Department department,
     int voteCount,
     List<CommentSummaryDto> comments,
-    String studentName)
+    String studentName,
+    boolean isVoted)
 {}

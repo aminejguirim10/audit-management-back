@@ -119,7 +119,8 @@ class IdeaServiceTest {
                         new CommentSummaryDto("La reservation des salles doit etre centralisee", LocalDate.of(2026, 4, 1), "Sarra Ben Salah"),
                         new CommentSummaryDto("Il faut aussi couvrir les laboratoires", LocalDate.of(2026, 4, 2), "Sarra Ben Salah")
                 ),
-                    "Mohamed Amine Jguirim"
+                "Mohamed Amine Jguirim",
+                false
         ), result);
     }
 
