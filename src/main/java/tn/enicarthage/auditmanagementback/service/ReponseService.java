@@ -97,6 +97,15 @@ public class ReponseService {
             audit.setResult(AuditResult.NON_VALIDE);
         }
 
+        // 🔥 NOUVEAU : vérifier si toutes les questions ont une réponse
+        int totalQuestions = audit.getQuestions().size();
+
+        if (responses.size() == totalQuestions) {
+            audit.setStatus(AuditStatus.TERMINEE);
+        } else {
+            audit.setStatus(AuditStatus.EN_COURS);
+        }
+
         auditRepository.save(audit);
     }
     public void updateReponse(UpdateReponseDto dto) {

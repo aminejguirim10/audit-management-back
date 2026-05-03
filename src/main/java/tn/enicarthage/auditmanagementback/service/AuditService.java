@@ -331,6 +331,9 @@ public class AuditService {
         auditRepository.delete(audit);
     }
     public void updateAuditStatusIfNeeded(Audit audit) {
+        if (audit.getStatus() == AuditStatus.TERMINEE) {
+            return;
+        }
 
         LocalDate today = LocalDate.now();
 
