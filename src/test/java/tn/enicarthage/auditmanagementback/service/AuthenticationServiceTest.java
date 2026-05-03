@@ -25,6 +25,8 @@ import tn.enicarthage.auditmanagementback.security.exception.PasswordResetPasswo
 import tn.enicarthage.auditmanagementback.security.service.AuthenticationService;
 import tn.enicarthage.auditmanagementback.security.service.PasswordResetEmailService;
 
+import tn.enicarthage.auditmanagementback.security.service.email.TemplateEmailService;
+
 import java.lang.reflect.Field;
 import java.util.Optional;
 
@@ -56,6 +58,9 @@ class AuthenticationServiceTest {
     @Mock
     private PasswordResetEmailService passwordResetEmailService;
 
+    @Mock
+    private TemplateEmailService templateEmailService;
+
     private AuthenticationService authenticationService;
     private AutoCloseable mocks;
 
@@ -67,9 +72,11 @@ class AuthenticationServiceTest {
                 passwordEncoder,
                 jwtService,
                 authenticationManager,
-                passwordResetEmailService
+                passwordResetEmailService,
+                templateEmailService
         );
         setField(authenticationService, "passwordResetFrontendUrl", "http://localhost:8081/reset-password");
+        setField(authenticationService, "frontendUrl", "http://localhost:4200");
     }
 
     @AfterEach

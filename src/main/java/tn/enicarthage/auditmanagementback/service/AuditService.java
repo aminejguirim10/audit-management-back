@@ -1,6 +1,7 @@
 package tn.enicarthage.auditmanagementback.service;
 
 import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tn.enicarthage.auditmanagementback.dto.Audit.AddAuditDto;
 import tn.enicarthage.auditmanagementback.dto.Audit.AuditDetailsDto;
@@ -16,6 +17,9 @@ import tn.enicarthage.auditmanagementback.repository.*;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
+import tn.enicarthage.auditmanagementback.security.service.email.TemplateEmailService;
+import tn.enicarthage.auditmanagementback.security.service.email.EmailTemplate;
+import lombok.extern.slf4j.Slf4j;
 
 
 import java.time.LocalDate;
@@ -25,6 +29,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
+@Slf4j
 public class AuditService {
     private final AuditRepository auditRepository;
     private final AuditeRepository auditeRepository;
@@ -32,13 +37,16 @@ public class AuditService {
     private final TypeAuditRepository typeAuditRepository;
     private final QuestionService questionService;
     private final ReponseRepository reponseRepository;
-    public AuditService(AuditRepository auditRepository, AuditeRepository auditeRepository, AuditeurRepository auditeurRepository, TypeAuditRepository typeAuditRepository, QuestionService questionService, ReponseRepository reponseRepository) {
+    private final TemplateEmailService templateEmailService;
+
+    public AuditService(AuditRepository auditRepository, AuditeRepository auditeRepository, AuditeurRepository auditeurRepository, TypeAuditRepository typeAuditRepository, QuestionService questionService, ReponseRepository reponseRepository, TemplateEmailService templateEmailService) {
         this.auditRepository = auditRepository;
         this.auditeRepository = auditeRepository;
         this.auditeurRepository = auditeurRepository;
         this.typeAuditRepository = typeAuditRepository;
         this.questionService = questionService;
         this.reponseRepository = reponseRepository;
+        this.templateEmailService = templateEmailService;
     }
 
     public void addAudit(AddAuditDto auditDto)  {
@@ -95,7 +103,42 @@ public class AuditService {
                 }
             }
 
+            // Envoyer l'email à l'audité
+            sendAuditAssignmentEmail(audit);
+    }
 
+    @Value("${application.frontend.url}")
+    private String frontendUrl;
+
+    private void sendAuditAssignmentEmail(Audit audit) {
+        try {
+            Map<String, Object> variables = Map.of(
+                "auditeName", audit.getAudite().getName(),
+                "auditeurName", audit.getAuditeur().getName(),
+                "auditTitle", audit.getTitle(),
+                "auditType", audit.getType().getName(),
+                "department", formatDepartmentName(audit.getDepartment()),
+                "dateDebut", audit.getDateDebut().toString(),
+                "dateFin", audit.getDateFin().toString(),
+                "frontendUrl", frontendUrl
+            );
+
+            templateEmailService.sendHtmlEmail(
+                audit.getAudite().getEmail(),
+                EmailTemplate.NEW_AUDIT_ASSIGNED,
+                variables,
+                "Un nouvel audit vous a été assigné : " + audit.getTitle()
+            );
+            log.info("Email d'assignation envoyé à {}", audit.getAudite().getEmail());
+        } catch (Exception e) {
+            log.error("Erreur lors de l'envoi de l'email d'assignation d'audit", e);
+        }
+    }
+
+    private String formatDepartmentName(Department dept) {
+        if (dept == null) return "--";
+        String name = dept.name().toLowerCase().replace('_', ' ');
+        return name.substring(0, 1).toUpperCase() + name.substring(1);
     }
 
     public void updateAudit(UpdateAuditDto dto) {

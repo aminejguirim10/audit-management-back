@@ -13,25 +13,39 @@ import tn.enicarthage.auditmanagementback.model.*;
 import tn.enicarthage.auditmanagementback.repository.*;
 import tn.enicarthage.auditmanagementback.security.util.SecurityUtils;
 
+import tn.enicarthage.auditmanagementback.security.service.email.TemplateEmailService;
+import tn.enicarthage.auditmanagementback.security.service.email.EmailTemplate;
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
 
 @Service
 @Transactional
+@Slf4j
 public class ReponseService {
     private final ReponseRepository reponseRepository;
     private final QuestionRepository questionRepository;
     private final OptionRepository optionRepository;
     private final AuditeRepository auditeRepository;
     private final AuditRepository auditRepository;
+    private final TemplateEmailService templateEmailService;
+
+    @Value("${application.frontend.url}")
+    private String frontendUrl;
+
     public ReponseService(ReponseRepository reponseRepository,
                           QuestionRepository questionRepository,
                           OptionRepository optionRepository,
-                          AuditeRepository auditeRepository, AuditRepository auditRepository) {
+                          AuditeRepository auditeRepository, AuditRepository auditRepository, TemplateEmailService templateEmailService) {
         this.reponseRepository = reponseRepository;
         this.questionRepository = questionRepository;
         this.optionRepository = optionRepository;
         this.auditeRepository = auditeRepository;
         this.auditRepository = auditRepository;
+        this.templateEmailService = templateEmailService;
     }
 
     public void addReponse(AddReponseDto dto) {
@@ -102,11 +116,39 @@ public class ReponseService {
 
         if (responses.size() == totalQuestions) {
             audit.setStatus(AuditStatus.TERMINEE);
+            // Envoyer l'email à l'auditeur
+            sendAuditCompletionEmail(audit, responses.size());
         } else {
             audit.setStatus(AuditStatus.EN_COURS);
         }
 
         auditRepository.save(audit);
+    }
+
+    private void sendAuditCompletionEmail(Audit audit, int totalQuestions) {
+        try {
+            double percentage = (audit.getScoreTotal() * 100.0) / totalQuestions;
+            
+            Map<String, Object> variables = Map.of(
+                "auditeurName", audit.getAuditeur().getName(),
+                "auditeName", audit.getAudite().getName(),
+                "auditTitle", audit.getTitle(),
+                "auditType", audit.getType().getName(),
+                "scorePercentage", String.format("%.1f", percentage),
+                "auditResult", audit.getResult().name(),
+                "frontendUrl", frontendUrl
+            );
+
+            templateEmailService.sendHtmlEmail(
+                audit.getAuditeur().getEmail(),
+                EmailTemplate.AUDIT_COMPLETED,
+                variables,
+                "L'audit \"" + audit.getTitle() + "\" a été complété par " + audit.getAudite().getName()
+            );
+            log.info("Email de complétion envoyé à l'auditeur {}", audit.getAuditeur().getEmail());
+        } catch (Exception e) {
+            log.error("Erreur lors de l'envoi de l'email de complétion d'audit", e);
+        }
     }
     public void updateReponse(UpdateReponseDto dto) {
 

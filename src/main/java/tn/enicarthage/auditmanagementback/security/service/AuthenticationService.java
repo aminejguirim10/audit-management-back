@@ -1,4 +1,7 @@
 package tn.enicarthage.auditmanagementback.security.service;
+import tn.enicarthage.auditmanagementback.security.service.email.TemplateEmailService;
+import tn.enicarthage.auditmanagementback.security.service.email.EmailTemplate;
+import lombok.extern.slf4j.Slf4j;
 
 
 import io.jsonwebtoken.ExpiredJwtException;
@@ -41,6 +44,7 @@ import java.util.Objects;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthenticationService {
 
     private final UserRepository userRepository;
@@ -48,6 +52,10 @@ public class AuthenticationService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final PasswordResetEmailService passwordResetEmailService;
+    private final TemplateEmailService templateEmailService;
+
+    private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+";
+    private static final java.security.SecureRandom random = new java.security.SecureRandom();
 
     @Value("${application.security.password-reset.frontend-url}")
     private String passwordResetFrontendUrl;
@@ -78,17 +86,55 @@ public class AuthenticationService {
             throw new IllegalArgumentException("Email déjà enregistré : " + request.getEmail());
         }
 
+        // Générer un mot de passe aléatoire
+        String randomPassword = generateRandomPassword(12);
+        
         // Build the correct entity type based on role so JOINED inheritance
         // creates both users and the matching child table row with same id.
-        User user = buildUserByRole(request, role);
+        User user = buildUserByRole(request, role, randomPassword);
 
         userRepository.save(user);
+
+        // Envoyer l'email de bienvenue avec le mot de passe
+        sendWelcomeEmail(user, randomPassword);
 
         // Generate tokens
         String accessToken = generateAccessToken(user);
         String refreshToken = jwtService.generateRefreshToken(user);
 
         return buildAuthenticationResponse(user, accessToken, refreshToken);
+    }
+
+    private String generateRandomPassword(int length) {
+        StringBuilder sb = new StringBuilder(length);
+        for (int i = 0; i < length; i++) {
+            sb.append(CHARACTERS.charAt(random.nextInt(CHARACTERS.length())));
+        }
+        return sb.toString();
+    }
+
+    @Value("${application.frontend.url}")
+    private String frontendUrl;
+
+    private void sendWelcomeEmail(User user, String password) {
+        try {
+            Map<String, Object> variables = Map.of(
+                "name", user.getName(),
+                "email", user.getEmail(),
+                "password", password,
+                "frontendUrl", frontendUrl
+            );
+
+            templateEmailService.sendHtmlEmail(
+                user.getEmail(),
+                EmailTemplate.WELCOME,
+                variables,
+                "Bienvenue sur AuditManagement. Vos identifiants : " + user.getEmail() + " / " + password
+            );
+            log.info("Email de bienvenue envoyé à {}", user.getEmail());
+        } catch (Exception e) {
+            log.error("Erreur lors de l'envoi de l'email de bienvenue", e);
+        }
     }
 
     /*
@@ -233,9 +279,9 @@ public class AuthenticationService {
         return passwordResetFrontendUrl + separator + "token=" + encodedToken;
     }
 
-    private User buildUserByRole(RegisterRequest request, Role role) {
+    private User buildUserByRole(RegisterRequest request, Role role, String password) {
         Department department = Department.valueOf(request.getDepartment());
-        String encodedPassword = passwordEncoder.encode(request.getPassword());
+        String encodedPassword = passwordEncoder.encode(password);
 
         return switch (role) {
             case ADMIN -> Admin.builder()
