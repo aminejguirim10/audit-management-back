@@ -36,6 +36,7 @@ public class SecurityConfig {
      * Whitelist of endpoints that don't require authentication.
      */
     private static final String[] WHITE_LIST_URL = {
+            "/api/health",    
             "/public/**",
             "/auth/login",
             "/auth/refresh-token",
@@ -106,7 +107,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:4200", "http://localhost:5173"));
+        configuration.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:4200", "http://localhost:5173","https://*.vercel.app"
+            
+        ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With"));
         configuration.setExposedHeaders(List.of("Authorization"));
