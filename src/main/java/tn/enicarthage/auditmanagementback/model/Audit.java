@@ -44,7 +44,7 @@ public class Audit {
     @JoinColumn(name = "typeAudit_id")
     private TypeAudit type;
 
-    @OneToMany(mappedBy="audit" )
+    @OneToMany(mappedBy="audit", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<CorrectiveAction> correctiveActions;
 
     @OneToMany(mappedBy="audit",cascade = CascadeType.ALL, orphanRemoval = true)

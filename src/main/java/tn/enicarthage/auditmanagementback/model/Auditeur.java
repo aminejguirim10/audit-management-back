@@ -1,5 +1,6 @@
 package tn.enicarthage.auditmanagementback.model;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
@@ -15,7 +16,7 @@ import java.util.List;
 @SuperBuilder
 @Table(name = "auditeurs")
 public class Auditeur extends User {
-    @OneToMany(mappedBy = "auditeur")
+    @OneToMany(mappedBy = "auditeur", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Audit> auditsCrees;
 
 }

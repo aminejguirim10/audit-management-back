@@ -16,7 +16,7 @@ import java.util.List;
 @Table(name = "audites")
 public class Audite extends User{
 
-    @OneToMany(mappedBy = "audite")
+    @OneToMany(mappedBy = "audite", cascade = jakarta.persistence.CascadeType.ALL, orphanRemoval = true)
     private List<Audit> auditsAssignes;
 
     @OneToMany(mappedBy = "audite")

@@ -261,8 +261,11 @@ public class AuditService {
                         audit.getType().getName(),
                         audit.getDepartment(),
                         audit.getAudite().getName(),
-                        audit.getAuditeur().getName()
-
+                        audit.getAuditeur().getName(),
+                        audit.getDateDebut(),
+                        audit.getDateFin(),
+                        audit.getScoreTotal(),
+                        audit.getQuestions() != null ? audit.getQuestions().size() : 0
                 ))
                 .toList();
     }

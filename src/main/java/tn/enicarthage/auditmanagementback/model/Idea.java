@@ -33,14 +33,14 @@ public class Idea {
     @Enumerated(EnumType.STRING)
     private Department department;
 
-    @OneToMany(mappedBy = "idea")
+    @OneToMany(mappedBy = "idea", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Vote> votes;
 
     @ManyToOne
     @JoinColumn(name="etudiant_id")
     private Etudiant etudiant;
 
-    @OneToMany(mappedBy = "idea")
+    @OneToMany(mappedBy = "idea", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Comment> comments;
 
 }

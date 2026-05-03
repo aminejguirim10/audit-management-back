@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.OnDeleteAction;
 
 import java.time.LocalDateTime;
 
@@ -33,6 +34,7 @@ public class Message {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name="audit_id")
+    @org.hibernate.annotations.OnDelete(action = OnDeleteAction.CASCADE)
     private Audit audit;
 
     @OneToOne(mappedBy = "message", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
@@ -40,9 +42,11 @@ public class Message {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "receiver_id")
+    @org.hibernate.annotations.OnDelete(action = OnDeleteAction.CASCADE)
     private User receiver;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sender_id")
+    @org.hibernate.annotations.OnDelete(action = OnDeleteAction.CASCADE)
     private User sender;
 }
