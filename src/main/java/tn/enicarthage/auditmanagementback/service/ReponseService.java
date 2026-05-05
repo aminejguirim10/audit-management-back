@@ -111,13 +111,17 @@ public class ReponseService {
             audit.setResult(AuditResult.NON_VALIDE);
         }
 
-        // 🔥 NOUVEAU : vérifier si toutes les questions ont une réponse
         int totalQuestions = audit.getQuestions().size();
 
-        if (responses.size() == totalQuestions) {
+        long answeredQuestions = responses.stream()
+                .filter(response -> response.getQuestion() != null && response.getQuestion().getId() != null)
+                .map(response -> response.getQuestion().getId())
+                .distinct()
+                .count();
+
+        if (answeredQuestions == totalQuestions) {
             audit.setStatus(AuditStatus.TERMINEE);
-            // Envoyer l'email à l'auditeur
-            sendAuditCompletionEmail(audit, responses.size());
+            sendAuditCompletionEmail(audit, totalQuestions);
         } else {
             audit.setStatus(AuditStatus.EN_COURS);
         }
@@ -127,7 +131,7 @@ public class ReponseService {
 
     private void sendAuditCompletionEmail(Audit audit, int totalQuestions) {
         try {
-            double percentage = (audit.getScoreTotal() * 100.0) / totalQuestions;
+            double percentage = totalQuestions == 0 ? 0.0 : (audit.getScoreTotal() * 100.0) / totalQuestions;
             
             Map<String, Object> variables = Map.of(
                 "auditeurName", audit.getAuditeur().getName(),
