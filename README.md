@@ -189,6 +189,13 @@ Notes:
 
 ## 🚀 Run Locally
 
+### Clone the repository
+
+```bash
+git clone https://github.com/aminejguirim10/audit-management-back.git
+cd audit-management-back
+```
+
 On Windows:
 
 ```bash
@@ -228,6 +235,12 @@ The container listens on port 8080 by default. Adjust the PORT environment varia
 - Hibernate is configured with ddl-auto=update for development convenience.
 - Swagger is secured with a Bearer JWT security scheme.
 - The application exposes a health endpoint for readiness checks.
+
+## 👥 Collaborators
+
+- Mohamed Amine Jguirim
+- Fares Tekaya
+- Firas Hizem
 
 ## 🤝 Contributing
 
