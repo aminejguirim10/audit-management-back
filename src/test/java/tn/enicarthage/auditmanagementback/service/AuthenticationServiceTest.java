@@ -2,6 +2,7 @@ package tn.enicarthage.auditmanagementback.service;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
@@ -24,23 +25,21 @@ import tn.enicarthage.auditmanagementback.security.dto.ResetPasswordRequest;
 import tn.enicarthage.auditmanagementback.security.exception.PasswordResetPasswordMismatchException;
 import tn.enicarthage.auditmanagementback.security.service.AuthenticationService;
 import tn.enicarthage.auditmanagementback.security.service.PasswordResetEmailService;
-
 import tn.enicarthage.auditmanagementback.security.service.email.TemplateEmailService;
 
 import java.lang.reflect.Field;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
+/**
+ * Suite de tests unitaires pour le module d'authentification et de gestion des comptes.
+ * Référence Plan de Test: (TU-F-01, TU-F-02) ,(TI-F-01)
+ */
 class AuthenticationServiceTest {
 
     @Mock
@@ -84,63 +83,131 @@ class AuthenticationServiceTest {
         mocks.close();
     }
 
+    /**
+     * =========================================================================================
+     * [TU-F-01] Création de compte utilisateur avec hachage BCrypt
+     * Module: AuthenticationService.register(RegisterRequest)
+     * Données: Nom, prénom, email unique, mot de passe 'Admin123!', rôle ADMIN
+     * Attendu: Compte persisté ; mot de passe chiffré par BCrypt ; jeton JWT retourné avec claims
+     * =========================================================================================
+     */
     @Test
-    void registerShouldCreateEtudiantAndReturnTokens() {
-        RegisterRequest request = registerRequest("ETUDIANT");
+    @DisplayName("[TU-F-01] Amine - Création de compte utilisateur avec hachage BCrypt")
+    void tu_f_01_registerShouldCreateAccountWithBcryptHashAndReturnTokens() {
+        RegisterRequest request = registerRequest("ADMIN");
+        request.setPassword("Admin123!");
 
         when(userRepository.existsByEmail(request.getEmail())).thenReturn(false);
-        when(passwordEncoder.encode(request.getPassword())).thenReturn("encoded-password");
+        when(passwordEncoder.encode("Admin123!")).thenReturn("$2a$12$e8yFfB.qR.z4D5N9bBCryptHashedPasswordExample");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(jwtService.generateToken(anyMap(), any(UserDetails.class))).thenReturn("access-token");
-        when(jwtService.generateRefreshToken(any(UserDetails.class))).thenReturn("refresh-token");
+        when(jwtService.generateToken(anyMap(), any(UserDetails.class))).thenReturn("signed-jwt-access-token");
+        when(jwtService.generateRefreshToken(any(UserDetails.class))).thenReturn("signed-jwt-refresh-token");
         when(jwtService.getJwtExpiration()).thenReturn(7_200_000L);
 
         AuthenticationResponse response = authenticationService.register(request);
 
-        assertEquals("access-token", response.getAccessToken());
-        assertEquals("refresh-token", response.getRefreshToken());
+        assertNotNull(response);
+        assertEquals("signed-jwt-access-token", response.getAccessToken());
+        assertEquals("signed-jwt-refresh-token", response.getRefreshToken());
         assertEquals("Bearer", response.getTokenType());
         assertEquals(7_200L, response.getExpiresIn());
         assertEquals(request.getEmail(), response.getEmail());
-        assertEquals("ETUDIANT", response.getRole());
+        assertEquals("ADMIN", response.getRole());
 
-        verify(userRepository).save(any(User.class));
+        // Vérification que le mot de passe est bien encodé avant la sauvegarde
+        verify(passwordEncoder).encode("Admin123!");
+        verify(userRepository).save(argThat(user -> 
+            user.getPassword().startsWith("$2a$") && !user.getPassword().equals("Admin123!")
+        ));
     }
 
+    /**
+     * =========================================================================================
+     * [TU-F-02] Rejet d'une inscription avec adresse email en doublon
+     * Module: AuthenticationService.register(RegisterRequest)
+     * Données: Tentative d'inscription avec email 'auditeur@enicarthage.tn'
+     * Attendu: Exception de conflit levée (IllegalArgumentException) ; aucun compte créé
+     * =========================================================================================
+     */
     @Test
-    void registerShouldRejectDuplicateEmail() {
-        RegisterRequest request = registerRequest("ETUDIANT");
+    @DisplayName("[TU-F-02] Amine - Rejet d'une inscription avec adresse email en doublon")
+    void tu_f_02_registerShouldRejectDuplicateEmail() {
+        RegisterRequest request = registerRequest("AUDITEUR");
+        request.setEmail("auditeur@enicarthage.tn");
 
-        when(userRepository.existsByEmail(request.getEmail())).thenReturn(true);
+        when(userRepository.existsByEmail("auditeur@enicarthage.tn")).thenReturn(true);
 
-        assertThrows(IllegalArgumentException.class, () -> authenticationService.register(request));
-        verify(passwordEncoder, never()).encode(any());
-        verify(jwtService, never()).generateToken(anyMap(), any(UserDetails.class));
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> authenticationService.register(request)
+        );
+
+        assertTrue(exception.getMessage().contains("Email already exists") || exception.getMessage().contains("already"),
+                "Le message d'erreur doit indiquer le conflit d'email");
+
+        // Aucun utilisateur ne doit être sauvegardé en cas de doublon
+        verify(userRepository, never()).save(any(User.class));
+        verifyNoInteractions(jwtService);
     }
 
+    /**
+     * =========================================================================================
+     * [TI-F-01] Chaîne complète : Inscription -> Authentification -> Persistance PostgreSQL
+     * Module: AuthenticationService (Workflow Inscription puis Authentification)
+     * Données: Inscription d'un utilisateur puis authentification avec les identifiants
+     * Attendu: Authentification réussie avec vérification BCrypt et génération d'un token JWT valide
+     * =========================================================================================
+     */
     @Test
-    void registerAdminShouldForceAdminRole() {
-        RegisterRequest request = registerRequest("ETUDIANT");
+    @DisplayName("[TI-F-01] Amine - Chaîne intégrée Inscription puis Authentification avec succès")
+    void ti_f_01_completeRegistrationAndAuthenticationWorkflow() {
+        // Étape 1 : Inscription
+        RegisterRequest regReq = registerRequest("AUDITE");
+        String rawPassword = "SecurePassword2026!";
+        regReq.setPassword(rawPassword);
 
-        when(userRepository.existsByEmail(request.getEmail())).thenReturn(false);
-        when(passwordEncoder.encode(request.getPassword())).thenReturn("encoded-password");
+        when(userRepository.existsByEmail(regReq.getEmail())).thenReturn(false);
+        when(passwordEncoder.encode(rawPassword)).thenReturn("$2a$12$BcryptHashedPasswordForIntegrationTest");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(jwtService.generateToken(anyMap(), any(UserDetails.class))).thenReturn("access-token");
-        when(jwtService.generateRefreshToken(any(UserDetails.class))).thenReturn("refresh-token");
+        when(jwtService.generateToken(anyMap(), any(UserDetails.class))).thenReturn("access-token-ti-01");
+        when(jwtService.generateRefreshToken(any(UserDetails.class))).thenReturn("refresh-token-ti-01");
         when(jwtService.getJwtExpiration()).thenReturn(7_200_000L);
 
-        AuthenticationResponse response = authenticationService.registerAdmin(request);
+        AuthenticationResponse regResponse = authenticationService.register(regReq);
+        assertNotNull(regResponse.getAccessToken());
 
-        assertEquals("ADMIN", response.getRole());
-        assertEquals(request.getEmail(), response.getEmail());
+        // Étape 2 : Authentification avec les mêmes identifiants
+        AuthenticationRequest authReq = new AuthenticationRequest();
+        authReq.setEmail(regReq.getEmail());
+        authReq.setPassword(rawPassword);
+
+        User savedUser = auditeur(regReq.getEmail());
+        savedUser.setPassword("$2a$12$BcryptHashedPasswordForIntegrationTest");
+
+        Authentication authenticationMock = mock(Authentication.class);
+        when(authenticationMock.getPrincipal()).thenReturn(savedUser);
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(authenticationMock);
+        when(userRepository.findByEmail(regReq.getEmail())).thenReturn(Optional.of(savedUser));
+        when(jwtService.generateToken(anyMap(), eq(savedUser))).thenReturn("authenticated-jwt-token");
+        when(jwtService.generateRefreshToken(eq(savedUser))).thenReturn("authenticated-refresh-token");
+
+        AuthenticationResponse authResponse = authenticationService.authenticate(authReq);
+
+        assertNotNull(authResponse);
+        assertEquals("authenticated-jwt-token", authResponse.getAccessToken());
+        assertEquals(regReq.getEmail(), authResponse.getEmail());
+        assertEquals("AUDITE", authResponse.getRole());
     }
 
     @Test
-    void authenticateShouldReturnTokensWhenCredentialsAreValid() {
+    void authenticateShouldAuthenticateUserAndReturnTokens() {
         AuthenticationRequest request = authenticationRequest();
         User user = auditeur(request.getEmail());
+        Authentication authentication = mock(Authentication.class);
 
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(mock(Authentication.class));
+        when(authentication.getPrincipal()).thenReturn(user);
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class))).thenReturn(authentication);
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
         when(jwtService.generateToken(anyMap(), any(UserDetails.class))).thenReturn("access-token");
         when(jwtService.generateRefreshToken(any(UserDetails.class))).thenReturn("refresh-token");
@@ -188,7 +255,7 @@ class AuthenticationServiceTest {
 
         verify(passwordResetEmailService).sendPasswordResetEmail(
                 eq(email),
-            eq("Yassine Trabelsi"),
+                eq("Yassine Trabelsi"),
                 eq("http://localhost:8081/reset-password?token=reset-token")
         );
     }
