@@ -1,0 +1,7 @@
+{
+  "mode": "testops",
+  "testops": {
+    "project": "AUD",
+    "run": { "complete": true }
+  }
+}
